@@ -94,6 +94,35 @@ async function main() {
     await visitFlows(1280, 800, "desktop flows");
     await visitFlows(390, 844, "mobile flows");
 
+    // Exercise the balance metrics view: dead-resource detection, then the
+    // balanced scenario.
+    async function visitMetrics(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Inflation & velocity"]');
+      await page.waitForSelector("text=Balance metrics", { timeout: 10000 });
+      await page.click("text=Compute metrics");
+      await page.waitForSelector("text=dead resources", { timeout: 10000 });
+      check(`${label}: metrics flag dead resources`, true);
+      await page.selectOption("select", "balanced");
+      await page.click("text=Compute metrics");
+      await page.waitForSelector("text=Balanced: creation matches destruction", { timeout: 10000 });
+      check(`${label}: balanced scenario reads ratio 1`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: metrics view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitMetrics(1280, 800, "desktop metrics");
+    await visitMetrics(390, 844, "mobile metrics");
+
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();
   } catch (err) {

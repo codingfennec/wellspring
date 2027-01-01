@@ -124,3 +124,51 @@ export async function expandRecipes(
   }
   return (await res.json()) as ExpansionResult;
 }
+
+// --- balance metrics ---------------------------------------------------------
+
+export type ResourceStatus = "dead" | "growing" | "shrinking" | "stable" | "idle";
+
+export type FlowSpec = { resource: string; rate: number; start: number; end: number };
+
+export type ResourceMetric = {
+  resource: string;
+  inflow: number;
+  outflow: number;
+  net: number;
+  velocity: number | null;
+  status: ResourceStatus;
+};
+
+export type BalanceMetrics = {
+  faucet_total: number;
+  sink_total: number;
+  net_total: number;
+  inflation_index: number | null;
+  sink_to_faucet_ratio: number | null;
+  duration: number | null;
+  bucket_size: number;
+  dead: string[];
+  resources: ResourceMetric[];
+};
+
+export async function computeBalanceMetrics(
+  flows: FlowSpec[],
+  resources?: string[],
+  bucketSize?: number,
+): Promise<BalanceMetrics> {
+  const payload: Record<string, unknown> = { flows };
+  if (resources?.length) payload.resources = resources;
+  if (bucketSize) payload.bucket_size = bucketSize;
+  const res = await fetch("/api/metrics/balance", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return (await res.json()) as BalanceMetrics;
+}

@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.5.0
+## Vertical slice 0.6.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -21,6 +21,13 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   throughput, cycle detection (flagged, never followed forever), and a depth
   cap with explicit truncations. `POST /api/recipes/expand` serves it, and
   the SPA **Flows** view renders scenarios, raw demand, and edge throughput.
+- Balance metrics: `backend/engine/metrics.py` derives the world instrument
+  set from accumulated flows — inflation index (`net / created`), sink-to-
+  faucet ratio, per-resource velocity (net per second over the observed
+  span), and dead-resource detection (created but never consumed). Worlds
+  without creation report explicit no-data instead of inventing ratios.
+  `POST /api/metrics/balance` serves it, and the SPA **Metrics** view reads
+  scenarios, balance verdicts, stat tiles, and per-resource breakdowns.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.
@@ -50,5 +57,5 @@ node scripts/smoke.cjs                        # Playwright smoke (from /home/ana
 - `DESIGN.md` — fixed art direction
 - `AGENTS.md` — stack, conventions, module map
 
-Engine (shards, resources, flows, simulation, analytics) lands in later
-milestones; see CHANGELOG.md.
+Engine milestones still to come: simulation (conservation invariant
+end-to-end), counterfactual diff, export round-trip; see CHANGELOG.md.

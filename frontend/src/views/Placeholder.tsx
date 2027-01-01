@@ -1,5 +1,5 @@
 import { EmptyState } from "../components/ui";
-import { IconChart, IconDrop, IconShard } from "../components/icons";
+import { IconDrop, IconShard } from "../components/icons";
 import type { ComponentType } from "react";
 
 type Spec = {
@@ -21,12 +21,6 @@ const SPECS: Record<string, Spec> = {
     body: "Resources track stock over time with faucets (creation) and sinks (destruction). Define them once the shard store exists.",
     icon: IconDrop,
     points: ["Stock buckets", "Faucet / sink registry", "Zero-volume guard"],
-  },
-  metrics: {
-    title: "No metrics computed",
-    body: "Metrics derive from ingested events: inflation index, sink/faucet ratio, velocity, and dead-resource detection.",
-    icon: IconChart,
-    points: ["Inflation index", "Per-resource velocity", "Dead-resource detection"],
   },
 };
 

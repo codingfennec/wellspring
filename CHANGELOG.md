@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.6.0 — balance metrics module
+
+- New pure module `backend/engine/metrics.py`: from an accumulated flow
+  result it computes the world instrument set — **inflation index** (net
+  stock divided by total creation), **sink-to-faucet ratio** (outflow /
+  inflow; 1.0 balanced, <1 inflationary, >1 deflationary), **per-resource
+  velocity** (net per second over the observed span), and **dead-resource
+  detection** (resources created with zero outflow — stock grows forever).
+  Per-resource rows carry status (`dead`/`growing`/`shrinking`/`stable`/
+  `idle`); zero-volume declared resources are idle, not dead. Worlds with no
+  creation report explicit `null` ratios — no-data, never a crash.
+- API: `POST /api/metrics/balance` (`backend/routes_metrics.py`) accepts
+  `{flows, resources?, bucket_size?}` and returns the metric set; malformed
+  input gets 422 with a clear message.
+- SPA: the **Metrics** view replaces its placeholder — scenario picker
+  (Emberfall mining economy with dead refined metals, balanced village,
+  silver-panic deflation), bucket-size control, balance verdict banner,
+  stat tiles (inflation, ratio, net, created, destroyed, window), and
+  per-resource cards with inflow/outflow bars and status chips. Verified at
+  1280px and 390px.
+- Tests: `tests/test_engine_metrics.py` (11 unit tests, all against
+  hand-computed values: fixture world totals/ratios/velocities, balanced and
+  deflationary worlds, empty world, zero-volume and sink-only edge cases,
+  span-based velocity, determinism, rounding, validation) and
+  `tests/test_metrics_api.py` (7 integration tests). Smoke script now
+  exercises the Metrics view at both widths, including dead-resource and
+  balanced verdicts.
+
 ## 0.5.0 — recipe graph expansion with cycle safety
 
 - New pure module `backend/engine/recipes.py`: `expand(recipes, demand,
@@ -85,3 +113,4 @@
 - run #103: Event ingest API with CSV/JSON import
 - run #104: Flow engine: time-weighted faucet/sink accumulation
 - run #105: Recipe graph expansion with cycle safety
+- run #106: Balance metrics module
