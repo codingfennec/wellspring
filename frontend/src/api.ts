@@ -83,3 +83,44 @@ export async function listEvents(shard?: string): Promise<{ events: EventRow[]; 
   if (!res.ok) throw new Error(`Event query failed: HTTP ${res.status}`);
   return (await res.json()) as { events: EventRow[]; limit: number };
 }
+
+// --- recipe graph expansion -------------------------------------------------
+
+export type RecipeSpec = {
+  name: string;
+  inputs: Record<string, number>;
+  outputs: Record<string, number>;
+};
+
+export type ExpansionEdge = {
+  source: string;
+  target: string;
+  recipe: string;
+  throughput: number;
+};
+
+export type ExpansionResult = {
+  effective_demand: Record<string, number>;
+  edges: ExpansionEdge[];
+  cycles: string[][];
+  truncated: { resource: string; depth: number }[];
+  max_depth: number;
+};
+
+export async function expandRecipes(
+  recipes: RecipeSpec[],
+  demand: Record<string, number>,
+  maxDepth: number,
+): Promise<ExpansionResult> {
+  const res = await fetch("/api/recipes/expand", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ recipes, demand, max_depth: maxDepth }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return (await res.json()) as ExpansionResult;
+}

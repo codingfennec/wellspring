@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 — recipe graph expansion with cycle safety
+
+- New pure module `backend/engine/recipes.py`: `expand(recipes, demand,
+  max_depth)` walks the recipe graph backwards, converting demanded goods into
+  raw resource demand (leaves with no producing recipe), emitting per-edge
+  throughput `(source → target, via recipe)` for the flow view, flagging
+  cycles (a resource revisited on a branch path) and capping recursion depth
+  with explicit truncation records. Multiple producers of one resource all
+  expand; ordering is deterministic and quantities must be positive.
+- API: `POST /api/recipes/expand` (`backend/routes_recipes.py`) accepts
+  `{recipes, demand, max_depth?}` and returns effective demand, edges, cycles,
+  and truncations; malformed graphs get 422 with a clear message.
+- SPA: the **Flows** view replaces its placeholder — scenario picker (linear
+  chain, branching feast, split producers, smelt↔forge cycle), editable demand
+  rate and depth cap, and result cards for raw demand, per-edge throughput,
+  cycle warnings, and cap notices. Verified at 1280px and 390px.
+- Tests: `tests/test_engine_recipes.py` (20 unit tests: linear chains,
+  branching, split producers, cycles from any entry point, self-loops, depth
+  cap, hand-computed throughput, validation) and `tests/test_recipes_api.py`
+  (6 integration tests). Smoke script now exercises the Flows view at both
+  widths, including the cyclic scenario.
+
 ## 0.4.0 — flow engine: time-weighted bucket accumulation
 
 - New pure engine package `backend/engine/` (no framework or DB deps):

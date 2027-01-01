@@ -66,6 +66,34 @@ async function main() {
     await visit(1280, 800, "desktop 1280");
     await visit(390, 844, "mobile 390");
 
+    // Exercise the recipe expansion view: linear chain, then the cyclic scenario.
+    async function visitFlows(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Faucets, sinks, recipes"]');
+      await page.waitForSelector("text=Recipe graph expansion", { timeout: 10000 });
+      await page.click("text=Expand graph");
+      await page.waitForSelector("text=bake_bread", { timeout: 10000 });
+      check(`${label}: flows expansion renders edges`, true);
+      await page.selectOption("select", "cyclic");
+      await page.click("text=Expand graph");
+      await page.waitForSelector("text=cycle", { timeout: 10000 });
+      check(`${label}: cyclic scenario flags cycle`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: flows view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitFlows(1280, 800, "desktop flows");
+    await visitFlows(390, 844, "mobile flows");
+
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();
   } catch (err) {

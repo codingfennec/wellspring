@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.4.0
+## Vertical slice 0.5.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -16,6 +16,11 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   reported with line/field errors and valid rows still persist.
   `GET /api/events` queries ingested flows; the SPA gains an **Ingest** view
   with JSON paste, CSV upload, batch results, and a recent-events table.
+- Recipe graph expansion: `backend/engine/recipes.py` converts a demand for
+  finished goods into raw resource demand across the graph — per-edge
+  throughput, cycle detection (flagged, never followed forever), and a depth
+  cap with explicit truncations. `POST /api/recipes/expand` serves it, and
+  the SPA **Flows** view renders scenarios, raw demand, and edge throughput.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

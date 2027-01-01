@@ -22,7 +22,9 @@ direction; it is binding.
 | `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest) |
 | `backend/ingest.py` | event validation + CSV/JSON batch persistence |
 | `backend/engine/flows.py` | pure time-weighted faucet/sink bucket accumulation |
+| `backend/engine/recipes.py` | pure recipe-graph expansion: demand, edges, cycles, depth cap |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
+| `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
 | `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
 | `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
 | `backend/paths.py` | data dir, DB path, dist dir, version |
@@ -31,12 +33,14 @@ direction; it is binding.
 | `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Ingest, Placeholder |
+| `frontend/src/views/` | Overview, Flows (recipe expansion), Ingest, Placeholder |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `tests/test_ingest.py` | ingest validation unit tests |
 | `tests/test_events_api.py` | ingest API: valid/invalid/empty/oversized |
 | `tests/test_engine_flows.py` | flow engine unit tests (buckets, overlap, determinism) |
+| `tests/test_engine_recipes.py` | recipe expansion unit tests (chains, branches, cycles, depth cap) |
+| `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_adapters.py` | adapter timeout enforcement |
 | `scripts/smoke.cjs` | Playwright smoke: health + rendered shell, both widths |
 
@@ -53,8 +57,9 @@ direction; it is binding.
 
 Schema + demo seed + event ingest are done (v2/v3 migrations, `backend.seed`,
 `backend/ingest.py`, Ingest view). Flow engine accumulation is done
-(`backend/engine/flows.py`, pure, unit-tested). Next: simulation (conservation
-invariant end-to-end) → analytics → counterfactual diff → export round-trip,
-each with UI. Engine code goes in `backend/engine/` with unit tests in
-`tests/`. Any outbound fetch used by adapters must go through
-`backend/adapters.fetch_json`, which enforces an explicit timeout.
+(`backend/engine/flows.py`, pure, unit-tested). Recipe graph expansion is done
+(`backend/engine/recipes.py`, `POST /api/recipes/expand`, Flows view). Next:
+simulation (conservation invariant end-to-end) → analytics → counterfactual
+diff → export round-trip, each with UI. Engine code goes in `backend/engine/`
+with unit tests in `tests/`. Any outbound fetch used by adapters must go
+through `backend/adapters.fetch_json`, which enforces an explicit timeout.

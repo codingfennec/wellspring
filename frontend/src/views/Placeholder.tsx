@@ -1,5 +1,5 @@
 import { EmptyState } from "../components/ui";
-import { IconChart, IconDrop, IconFlow, IconShard } from "../components/icons";
+import { IconChart, IconDrop, IconShard } from "../components/icons";
 import type { ComponentType } from "react";
 
 type Spec = {
@@ -21,12 +21,6 @@ const SPECS: Record<string, Spec> = {
     body: "Resources track stock over time with faucets (creation) and sinks (destruction). Define them once the shard store exists.",
     icon: IconDrop,
     points: ["Stock buckets", "Faucet / sink registry", "Zero-volume guard"],
-  },
-  flows: {
-    title: "No flow graph yet",
-    body: "Faucets, sinks, and crafting recipes form the flow graph the engine simulates and the UI visualizes.",
-    icon: IconFlow,
-    points: ["Recipe expansion", "Cycle detection", "Top-N edges"],
   },
   metrics: {
     title: "No metrics computed",
