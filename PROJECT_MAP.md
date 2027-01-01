@@ -22,6 +22,7 @@ backend/main.py
 backend/migrations.py
 backend/paths.py
 backend/routes.py
+backend/routes_dashboard.py
 backend/routes_graph.py
 backend/routes_metrics.py
 backend/routes_recipes.py
@@ -51,6 +52,7 @@ frontend/src/views/Placeholder.tsx
 frontend/src/views/Simulations.tsx
 frontend/src/views/canvas/FlowGraph.tsx
 frontend/src/views/canvas/layout.ts
+frontend/src/views/metrics/ResourceTable.tsx
 frontend/tsconfig.json
 frontend/tsconfig.tsbuildinfo
 frontend/vite.config.ts
@@ -60,6 +62,7 @@ scripts/smoke.cjs
 start.sh
 tests/test_adapters.py
 tests/test_api.py
+tests/test_dashboard_api.py
 tests/test_engine_flows.py
 tests/test_engine_metrics.py
 tests/test_engine_recipes.py

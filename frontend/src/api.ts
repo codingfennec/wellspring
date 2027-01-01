@@ -267,6 +267,55 @@ export async function listSimulations(shard?: string): Promise<Simulation[]> {
   return ((await res.json()) as { simulations: Simulation[] }).simulations;
 }
 
+// --- shard dashboard -----------------------------------------------------------
+
+export type DashboardEdge = {
+  id: string;
+  kind: "gather" | "craft" | "consume";
+  source: string;
+  target: string;
+  throughput: number;
+  events: number;
+};
+
+export type FaucetDetail = { key: string; name: string; rate: number };
+export type SinkDetail = { key: string; name: string; rate: number };
+export type RecipeRole = {
+  recipe: string;
+  name: string;
+  role: "input" | "output";
+  quantity: number;
+};
+
+export type ResourceDetail = {
+  key: string;
+  name: string;
+  category: string;
+  unit: string;
+  faucets: FaucetDetail[];
+  sinks: SinkDetail[];
+  recipes: RecipeRole[];
+  metrics: ResourceMetric | null;
+};
+
+export type ShardDashboard = {
+  shard: { key: string; name: string; description: string };
+  metrics: BalanceMetrics;
+  top_edges: DashboardEdge[];
+  resources: ResourceDetail[];
+  events: number;
+};
+
+export async function getShardDashboard(shardKey: string): Promise<ShardDashboard> {
+  const res = await fetch(`/api/shards/${encodeURIComponent(shardKey)}/dashboard`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return (await res.json()) as ShardDashboard;
+}
+
 // --- flow graph canvas -------------------------------------------------------
 
 export type GraphNodeKind = "faucet" | "resource" | "recipe" | "sink";

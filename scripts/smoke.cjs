@@ -97,8 +97,9 @@ async function main() {
     await visitFlows(1280, 800, "desktop flows");
     await visitFlows(390, 844, "mobile flows");
 
-    // Exercise the balance metrics view: dead-resource detection, then the
-    // balanced scenario.
+    // Exercise the metrics dashboard: seeded shard renders all five metric
+    // groups, and selecting a resource opens the inspector with faucets,
+    // sinks, and recipes.
     async function visitMetrics(width, height, label) {
       const page = await browser.newPage({ viewport: { width, height } });
       page.on("console", (m) => {
@@ -109,13 +110,23 @@ async function main() {
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Inflation & velocity"]');
       await page.waitForSelector("text=Balance metrics", { timeout: 10000 });
-      await page.click("text=Compute metrics");
+      await page.waitForSelector("text=Inflation index", { timeout: 10000 });
+      await page.waitForSelector("text=Sink → faucet ratio", { timeout: 10000 });
+      await page.waitForSelector("text=Top flow edges", { timeout: 10000 });
       await page.waitForSelector("text=dead resources", { timeout: 10000 });
-      check(`${label}: metrics flag dead resources`, true);
-      await page.selectOption("select", "balanced");
-      await page.click("text=Compute metrics");
-      await page.waitForSelector("text=Balanced: creation matches destruction", { timeout: 10000 });
-      check(`${label}: balanced scenario reads ratio 1`, true);
+      check(`${label}: dashboard shows all five metric groups`, true);
+      await page.waitForSelector("text=Inflationary", { timeout: 10000 });
+      check(`${label}: seeded verdict banner renders`, true);
+      // Select a resource row → inspector opens with faucets/sinks/recipes.
+      await page.click('tbody tr:has-text("iron_ore")');
+      await page.waitForSelector('aside[aria-label="Inspector"]', { timeout: 10000 });
+      await page.waitForSelector("text=Iron Mine", { timeout: 10000 });
+      await page.waitForSelector("text=Ore Weathering", { timeout: 10000 });
+      await page.waitForSelector("text=smelt_iron", { timeout: 10000 });
+      check(`${label}: resource selection opens inspector detail`, true);
+      await page.click('[aria-label="Close inspector"]');
+      await page.waitForSelector('aside[aria-label="Inspector"]', { state: "detached", timeout: 10000 });
+      check(`${label}: inspector closes`, true);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

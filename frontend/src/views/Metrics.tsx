@@ -1,80 +1,23 @@
-import { useState } from "react";
-import { computeBalanceMetrics, type BalanceMetrics, type FlowSpec, type ResourceStatus } from "../api";
-import { Button, Chip, Panel, PanelTitle, Stat } from "../components/ui";
-import { IconChart } from "../components/icons";
+/** Metrics dashboard: the five metric groups for one shard, from ingested events.
+ *
+ * Reads ``GET /api/shards/{key}/dashboard`` (balance metrics + top flow edges
+ * + per-resource detail). Selecting a resource row opens the inspector drawer
+ * with that resource's faucets, sinks, and recipe roles.
+ */
+
+import { useEffect, useState } from "react";
+import {
+  getShardDashboard,
+  listShards,
+  type ResourceDetail,
+  type ShardDashboard,
+} from "../api";
+import { Button, Chip, EmptyState, Panel, PanelTitle, Stat } from "../components/ui";
+import { IconChart, IconFlow } from "../components/icons";
+import { ResourceTable } from "./metrics/ResourceTable";
 
 const inputClass =
   "h-9 w-full rounded-md border border-edge bg-panel-2 px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50";
-
-type Scenario = {
-  id: string;
-  label: string;
-  hint: string;
-  flows: FlowSpec[];
-  resources: string[];
-};
-
-// Rates are per second; spans are in seconds. Emberfall mirrors the demo
-// seed: a mining economy where refined metals pile up unconsumed (dead).
-const SCENARIOS: Scenario[] = [
-  {
-    id: "emberfall",
-    label: "Emberfall Reach",
-    hint: "mining economy — refined metals pile up",
-    resources: ["iron_ore", "copper_ore", "coal", "wheat", "iron_ingot", "copper_ingot", "steel_ingot", "bread"],
-    flows: [
-      { resource: "iron_ore", rate: 12, start: 0, end: 600 },
-      { resource: "iron_ore", rate: -1.5, start: 0, end: 600 },
-      { resource: "iron_ore", rate: -2, start: 0, end: 600 },
-      { resource: "copper_ore", rate: 6, start: 0, end: 600 },
-      { resource: "copper_ore", rate: -2, start: 0, end: 600 },
-      { resource: "coal", rate: 9, start: 0, end: 600 },
-      { resource: "coal", rate: -1, start: 0, end: 600 },
-      { resource: "coal", rate: -2, start: 0, end: 600 },
-      { resource: "wheat", rate: 15, start: 0, end: 600 },
-      { resource: "wheat", rate: -2, start: 0, end: 600 },
-      { resource: "wheat", rate: -3, start: 0, end: 600 },
-      { resource: "iron_ingot", rate: 1, start: 0, end: 600 },
-      { resource: "iron_ingot", rate: -1, start: 0, end: 600 },
-      { resource: "copper_ingot", rate: 1, start: 0, end: 600 },
-      { resource: "steel_ingot", rate: 1, start: 0, end: 600 },
-      { resource: "bread", rate: 1, start: 0, end: 600 },
-      { resource: "bread", rate: -8, start: 0, end: 600 },
-    ],
-  },
-  {
-    id: "balanced",
-    label: "Balanced village",
-    hint: "creation matches destruction exactly",
-    resources: ["wheat", "bread"],
-    flows: [
-      { resource: "wheat", rate: 6, start: 0, end: 300 },
-      { resource: "wheat", rate: -6, start: 0, end: 300 },
-      { resource: "bread", rate: 3, start: 0, end: 300 },
-      { resource: "bread", rate: -3, start: 0, end: 300 },
-    ],
-  },
-  {
-    id: "deflation",
-    label: "Silver panic",
-    hint: "sinks outpace faucets — stock drains",
-    resources: ["silver", "gold"],
-    flows: [
-      { resource: "silver", rate: 2, start: 0, end: 120 },
-      { resource: "silver", rate: -5, start: 0, end: 120 },
-      { resource: "gold", rate: 4, start: 0, end: 120 },
-      { resource: "gold", rate: -4, start: 0, end: 120 },
-    ],
-  },
-];
-
-const STATUS_TONE: Record<ResourceStatus, "muted" | "ok" | "warn" | "bad"> = {
-  dead: "bad",
-  growing: "warn",
-  shrinking: "warn",
-  stable: "ok",
-  idle: "muted",
-};
 
 function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
@@ -84,106 +27,131 @@ function fmtPrecise(n: number): string {
   return n.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
 }
 
-export function Metrics() {
-  const [scenarioId, setScenarioId] = useState(SCENARIOS[0].id);
-  const [bucket, setBucket] = useState("60");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<BalanceMetrics | null>(null);
+export function Metrics({
+  onInspect,
+  selectedKey,
+}: {
+  onInspect: (detail: ResourceDetail) => void;
+  selectedKey: string | null;
+}) {
+  const [shards, setShards] = useState<string[]>([]);
+  const [shardKey, setShardKey] = useState("");
+  const [data, setData] = useState<ShardDashboard | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
-  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
+  useEffect(() => {
+    let live = true;
+    listShards()
+      .then((rows) => {
+        if (!live) return;
+        setShards(rows.map((r) => r.key));
+        // Default to the seeded shard that actually has events.
+        setShardKey((current) => current || rows.find((r) => r.events > 0)?.key || rows[0]?.key || "");
+      })
+      .catch((err) => {
+        if (live) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
-  function pickScenario(id: string) {
-    const next = SCENARIOS.find((s) => s.id === id);
-    if (!next) return;
-    setScenarioId(id);
-    setResult(null);
+  useEffect(() => {
+    if (!shardKey) return;
+    let live = true;
+    setLoading(true);
     setError(null);
-  }
+    getShardDashboard(shardKey)
+      .then((d) => {
+        if (live) setData(d);
+      })
+      .catch((err) => {
+        if (live) setError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [shardKey, reloadNonce]);
 
-  async function run() {
-    const parsedBucket = Number(bucket);
-    if (!Number.isFinite(parsedBucket) || parsedBucket <= 0) {
-      setError("Bucket size must be a number > 0 seconds.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      setResult(await computeBalanceMetrics(scenario.flows, scenario.resources, parsedBucket));
-    } catch (err) {
-      setResult(null);
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const ratio = result?.sink_to_faucet_ratio ?? null;
-  const maxVolume = Math.max(1, ...(result?.resources ?? []).flatMap((r) => [r.inflow, r.outflow]));
+  const metrics = data?.metrics ?? null;
+  const ratio = metrics?.sink_to_faucet_ratio ?? null;
 
   return (
     <div className="space-y-4">
       <Panel>
-        <PanelTitle>Balance metrics</PanelTitle>
-        <p className="mt-2 text-sm text-muted">
-          Compute world balance from accumulated flows: inflation index, sink-to-faucet ratio,
-          per-resource velocity, and dead resources (created but never consumed).
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Scenario
-            <select className={inputClass} value={scenarioId} onChange={(e) => pickScenario(e.target.value)}>
-              {SCENARIOS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label} — {s.hint}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Bucket size (s)
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              step="any"
-              value={bucket}
-              onChange={(e) => setBucket(e.target.value)}
-              title="Time bucket width used to align flows"
-            />
-          </label>
-          <div className="flex items-end">
-            <Button variant="primary" onClick={() => void run()} disabled={busy} title="Compute balance metrics from scenario flows">
-              <IconChart className="h-4 w-4" />
-              {busy ? "Computing…" : "Compute metrics"}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <PanelTitle>Balance metrics</PanelTitle>
+            <p className="mt-1 text-sm text-muted">
+              Inflation index, sink-to-faucet ratio, per-resource velocity, dead resources, and
+              top flow edges — computed from {data ? `${data.events} ingested events` : "ingested events"}.
+            </p>
+          </div>
+          <div className="flex w-full items-end gap-2 sm:w-auto">
+            <label className="flex w-full flex-col gap-1 text-xs text-muted sm:w-56">
+              Shard
+              <select
+                className={inputClass}
+                value={shardKey}
+                onChange={(e) => setShardKey(e.target.value)}
+                disabled={shards.length === 0}
+              >
+                {shards.length === 0 ? <option value="">No shards</option> : null}
+                {shards.map((key) => (
+                  <option key={key} value={key}>
+                    {key}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              onClick={() => setReloadNonce((n) => n + 1)}
+              title="Recompute metrics from ingested events"
+            >
+              Recompute
             </Button>
           </div>
         </div>
+        {data ? (
+          <p className="mt-2 text-sm text-muted">
+            <span className="font-medium text-ink">{data.shard.name}</span>
+            <span className="font-mono text-xs"> · {data.shard.key}</span> — {data.shard.description}
+          </p>
+        ) : null}
       </Panel>
 
       {error ? (
-        <div className="rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-bad/40 bg-panel px-4 py-3" role="alert">
+          <span className="text-sm text-bad">{error}</span>
+          <Button onClick={() => setReloadNonce((n) => n + 1)} title="Retry the dashboard fetch">Retry</Button>
         </div>
       ) : null}
 
-      {result ? (
+      {loading ? (
+        <Panel>
+          <p className="text-sm text-muted">Probing… computing metrics for {shardKey || "…"}</p>
+        </Panel>
+      ) : null}
+
+      {!loading && !error && metrics && data ? (
         <>
           {ratio === null ? (
             <div className="rounded-md border border-edge bg-panel-2 px-4 py-3 text-sm text-muted">
-              No faucet activity — inflation and sink ratios have no baseline and read as
-              no-data. Velocity is zero until flows exist.
+              No faucet activity — inflation and sink ratios have no baseline and read as no-data.
             </div>
           ) : ratio > 1.001 ? (
             <div className="rounded-md border border-warn/40 bg-panel px-4 py-3 text-sm text-warn" role="status">
-              Deflationary: sinks destroy {fmtPrecise(ratio)}× what faucets create — stock drains
-              below replacement.
+              Deflationary: sinks destroy {fmtPrecise(ratio)}× what faucets create — stock drains below
+              replacement.
             </div>
           ) : ratio < 0.999 ? (
             <div className="rounded-md border border-warn/40 bg-panel px-4 py-3 text-sm text-warn" role="status">
-              Inflationary: sinks destroy only {fmtPrecise(ratio)} of creation — stock grows without
-              bound.
+              Inflationary: sinks destroy only {fmtPrecise(ratio)} of creation — stock grows without bound.
             </div>
           ) : (
             <div className="rounded-md border border-accent/40 bg-panel px-4 py-3 text-sm text-accent" role="status">
@@ -191,23 +159,24 @@ export function Metrics() {
             </div>
           )}
 
-          {result.dead.length > 0 ? (
+          {metrics.dead.length > 0 ? (
             <div className="rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-              {result.dead.length} dead resource{result.dead.length > 1 ? "s" : ""} — created but never
-              consumed, so stock grows forever: <span className="font-mono">{result.dead.join(", ")}</span>
+              {metrics.dead.length} dead resource{metrics.dead.length > 1 ? "s" : ""} — created but never
+              consumed, so stock grows forever:{" "}
+              <span className="font-mono">{metrics.dead.join(", ")}</span>
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <Stat
               label="Inflation index"
-              value={result.inflation_index === null ? "no data" : fmtPrecise(result.inflation_index)}
+              value={metrics.inflation_index === null ? "no data" : fmtPrecise(metrics.inflation_index)}
               tone={
-                result.inflation_index === null
+                metrics.inflation_index === null
                   ? undefined
-                  : result.inflation_index > 0.001
+                  : metrics.inflation_index > 0.001
                     ? "warn"
-                    : result.inflation_index < -0.001
+                    : metrics.inflation_index < -0.001
                       ? "bad"
                       : "ok"
               }
@@ -219,86 +188,76 @@ export function Metrics() {
             />
             <Stat
               label="Net stock change"
-              value={fmt(result.net_total)}
-              tone={result.net_total > 0 ? "warn" : result.net_total < 0 ? "bad" : "ok"}
+              value={fmt(metrics.net_total)}
+              tone={metrics.net_total > 0 ? "warn" : metrics.net_total < 0 ? "bad" : "ok"}
             />
-            <Stat label="Created" value={fmt(result.faucet_total)} />
-            <Stat label="Destroyed" value={fmt(result.sink_total)} />
-            <Stat label="Window" value={result.duration === null ? "—" : `${fmt(result.duration)} s`} />
+            <Stat label="Window" value={metrics.duration === null ? "—" : `${fmt(metrics.duration)} s`} />
+            <Stat label="Created" value={fmt(metrics.faucet_total)} tone="ok" />
+            <Stat label="Destroyed" value={fmt(metrics.sink_total)} tone="warn" />
+            <Stat label="Events" value={String(data.events)} />
+            <Stat label="Resources" value={String(data.resources.length)} />
           </div>
 
-          <Panel>
-            <PanelTitle>Per resource</PanelTitle>
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {result.resources.map((row) => (
-                <div key={row.resource} className="min-w-0 rounded-md border border-edge bg-panel-2 px-3 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate font-mono text-sm" title={row.resource}>
-                      {row.resource}
-                    </span>
-                    <Chip tone={STATUS_TONE[row.status]}>{row.status}</Chip>
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    <Bar label="inflow" value={row.inflow} max={maxVolume} className="bg-accent/70" />
-                    <Bar label="outflow" value={row.outflow} max={maxVolume} className="bg-warn/70" />
-                  </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <div className="text-muted">net</div>
-                      <div className="font-mono text-ink">{fmt(row.net)}</div>
-                    </div>
-                    <div>
-                      <div className="text-muted">velocity</div>
-                      <div className="font-mono text-ink">
-                        {row.velocity === null ? "—" : `${fmt(row.velocity)} /s`}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Panel className="lg:col-span-1">
+              <PanelTitle>Top flow edges</PanelTitle>
+              {data.top_edges.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">No flow edges yet — ingest events to draw throughput.</p>
+              ) : (
+                <ol className="mt-3 space-y-1.5">
+                  {data.top_edges.map((edge, i) => (
+                    <li
+                      key={edge.id}
+                      className="flex items-center justify-between gap-2 rounded-md border border-edge bg-panel-2 px-3 py-1.5"
+                      title={`${edge.source} → ${edge.target}, ${edge.events} events`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="w-4 shrink-0 text-right font-mono text-xs text-muted">{i + 1}</span>
+                        <Chip tone={edge.kind === "consume" ? "warn" : "ok"}>{edge.kind}</Chip>
+                        <span className="min-w-0 truncate font-mono text-xs text-muted">
+                          {edge.source.replace("resource:", "").replace("faucet:", "")} →{" "}
+                          {edge.target.replace("resource:", "").replace("sink:", "")}
+                        </span>
                       </div>
-                    </div>
-                    <div>
-                      <div className="text-muted">ratio</div>
-                      <div className="font-mono text-ink">
-                        {row.inflow > 0 ? fmtPrecise(row.outflow / row.inflow) : "—"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </>
-      ) : (
-        !error ? (
-          <Panel>
-            <div className="flex items-center gap-3 text-sm text-muted">
-              <IconChart className="h-5 w-5 text-accent" />
-              Pick a scenario and press <span className="text-ink">Compute metrics</span> to read
-              inflation, sink balance, velocity, and dead resources.
-            </div>
-          </Panel>
-        ) : null
-      )}
-    </div>
-  );
-}
+                      <span className="shrink-0 font-mono text-sm text-accent">{fmt(edge.throughput)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
 
-function Bar({
-  label,
-  value,
-  max,
-  className,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  className: string;
-}) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-12 shrink-0 text-[11px] text-muted">{label}</span>
-      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-panel">
-        <div className={`h-full rounded-full ${className}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className="w-16 shrink-0 text-right font-mono text-[11px] text-muted">{fmt(value)}</span>
+            <Panel className="lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <PanelTitle>Per resource</PanelTitle>
+                <span className="text-xs text-muted">Click a row to inspect faucets, sinks & recipes</span>
+              </div>
+              <div className="mt-3">
+                <ResourceTable
+                  resources={data.resources}
+                  selectedKey={selectedKey}
+                  onInspect={onInspect}
+                />
+              </div>
+            </Panel>
+          </div>
+        </>
+      ) : null}
+
+      {!loading && !error && data && data.events === 0 ? (
+        <EmptyState
+          icon={<IconChart className="h-8 w-8" />}
+          title="No events recorded"
+          body={`${data.shard.name} has a model but nothing has flowed through it. Ingest events (CSV or JSON) to compute balance metrics.`}
+        />
+      ) : null}
+
+      {!loading && !error && !data && shards.length === 0 ? (
+        <EmptyState
+          icon={<IconFlow className="h-8 w-8" />}
+          title="No shards"
+          body="No worlds exist yet. Seed the demo world or create a shard via the API, then metrics land here."
+        />
+      ) : null}
     </div>
   );
 }

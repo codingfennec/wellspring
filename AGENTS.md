@@ -27,6 +27,7 @@ direction; it is binding.
 | `backend/engine/metrics.py` | pure balance metrics: inflation index, sink/faucet ratio, velocity, dead resources |
 | `backend/engine/simulate.py` | pure simulation runner: model flows + timestamped events → accumulation, metrics, conservation |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
+| `backend/routes_dashboard.py` | `GET /api/shards/{key}/dashboard` (metrics + top edges + resource detail) |
 | `backend/routes_graph.py` | `GET /api/shards/{key}/graph` (renderable flow graph) |
 | `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
 | `backend/routes_metrics.py` | `POST /api/metrics/balance` (balance metric set) |
@@ -41,6 +42,7 @@ direction; it is binding.
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
 | `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Simulations (runs + snapshots), Ingest, Placeholder |
 | `frontend/src/views/canvas/` | column layout + SVG renderer for the flow graph |
+| `frontend/src/views/metrics/` | sortable per-resource table (rows open the inspector) |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `tests/test_ingest.py` | ingest validation unit tests |
@@ -54,6 +56,7 @@ direction; it is binding.
 | `tests/test_simulations_api.py` | simulation API: seeded-world run, polling, listing, structured errors |
 | `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_metrics_api.py` | balance metrics API: known values, null ratios, malformed |
+| `tests/test_dashboard_api.py` | shard dashboard API: seeded totals, resource detail, top edges, 404, empty shard |
 | `tests/test_adapters.py` | adapter timeout enforcement |
 | `scripts/smoke.cjs` | Playwright smoke: health + rendered shell, both widths |
 
@@ -78,6 +81,9 @@ Simulation is done (`backend/engine/simulate.py`, v4 snapshots migration,
 `POST /api/simulations` + status polling, Simulations view). The flow canvas is
 done (`backend/engine/flowgraph.py`, `GET /api/shards/{key}/graph`, Canvas view:
 gather → craft → consume SVG graph, per-edge throughput, hover/inspect, empty
-state). Next: counterfactual diff → export round-trip, each with UI. Engine code goes in
+state). The metrics dashboard is done (`backend/routes_dashboard.py`,
+`GET /api/shards/{key}/dashboard`, Metrics view: five metric groups, sortable
+resource table, inspector drawer with faucets/sinks/recipes). Next:
+counterfactual diff → export round-trip, each with UI. Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.

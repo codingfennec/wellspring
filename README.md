@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.8.0
+## Vertical slice 0.9.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -42,6 +42,12 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   the SPA **Canvas** view renders the SVG graph with throughput labels, hover
   focus + click-to-pin inspection, stat tiles, and an explicit empty state
   for shards with no events.
+- Metrics dashboard: `GET /api/shards/{key}/dashboard` bundles the balance
+  metric set, top-5 flow edges, and per-resource detail (faucets, sinks,
+  recipe roles) in one call. The SPA **Metrics** view renders the verdict
+  banner, stat tiles, top edges, and a sortable resource table; selecting a
+  row opens the **inspector drawer** with that resource's faucets, sinks, and
+  recipes (bottom sheet on mobile).
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

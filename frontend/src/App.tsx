@@ -10,21 +10,33 @@ import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
+import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.8.0";
+const VERSION = "0.9.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [inspected, setInspected] = useState<ResourceDetail | null>(null);
   const health = useHealth();
+
+  function selectView(next: ViewId) {
+    setView(next);
+    setInspected(null);
+  }
+
+  function inspectResource(detail: ResourceDetail) {
+    setInspected(detail);
+    setInspectorOpen(true);
+  }
 
   return (
     <div className="flex h-full overflow-hidden">
       <Rail
         active={view}
-        onSelect={setView}
+        onSelect={selectView}
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
       />
@@ -45,7 +57,7 @@ export default function App() {
           ) : view === "canvas" ? (
             <Canvas />
           ) : view === "metrics" ? (
-            <Metrics />
+            <Metrics onInspect={inspectResource} selectedKey={inspected?.key ?? null} />
           ) : view === "simulations" ? (
             <Simulations />
           ) : view === "ingest" ? (
@@ -55,7 +67,16 @@ export default function App() {
           )}
         </main>
       </div>
-      <Inspector open={inspectorOpen} onClose={() => setInspectorOpen(false)} view={view} state={health.state} />
+      <Inspector
+        open={inspectorOpen}
+        onClose={() => {
+          setInspectorOpen(false);
+          setInspected(null);
+        }}
+        view={view}
+        state={health.state}
+        resource={inspected}
+      />
     </div>
   );
 }

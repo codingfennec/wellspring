@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 — metrics dashboard + resource inspector
+
+- API (`backend/routes_dashboard.py`): `GET /api/shards/{key}/dashboard`
+  bundles all five metric groups for one shard in a single call — the balance
+  metric set (inflation index, sink/faucet ratio, per-resource velocity, dead
+  resources) computed by accumulating each event through the time-weighted
+  flow engine, the top-5 throughput edges of the shard's flow graph, and
+  per-resource model detail (faucets, sinks, recipe roles) merged with its
+  metric row so the inspector needs no further fetches. Tick-based seed
+  events and epoch-timestamped ingested events share one compact time domain
+  (no epoch-scale spans → no OOM); unknown shard → 404, a shard with no
+  events returns the model with explicit no-data metrics.
+- SPA: the **Metrics** view is now the live dashboard — shard picker,
+  balance verdict banner (inflationary / balanced / deflationary / no-data),
+  dead-resource alert, stat tiles, top flow edges list, and a sortable
+  per-resource table (resource, status, inflow, outflow, net, velocity,
+  out/in). Selecting a row opens the **inspector drawer** with that
+  resource's faucets (+rate/tick), sinks (−rate/tick), recipe roles, metric
+  row, and live system stats; the drawer collapses to a bottom sheet below
+  `md`. Verified at 1280px and 390px with zero overflow.
+- Tests: `tests/test_dashboard_api.py` (seeded-world totals, per-resource
+  detail with faucets/sinks/recipes, top edges, unknown shard 404, empty
+  shard no-data). Smoke script exercises the dashboard at both widths,
+  including row-select → inspector open/close and overflow checks.
+
 ## 0.8.0 — flow canvas view
 
 - New pure module `backend/engine/flowgraph.py`: builds the shard's live
@@ -172,4 +197,4 @@
 - run #106: Balance metrics module
 - run #107: Simulation runner + snapshots API
 - run #108: Flow canvas view (graph engine + API + Canvas view)
-- run #108: Flow canvas view
+- run #109: Metrics dashboard + resource inspector drawer
