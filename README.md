@@ -3,9 +3,13 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.1.0
+## Vertical slice 0.2.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
+- Reversible schema migrations (v2: shards, resources, faucets, sinks,
+  recipes, events) and a demo-world seed:
+  `.venv/bin/python -m backend.seed [--reset]` loads **Emberfall Reach**
+  (8 resources, 4 faucets, 3 sinks, 4 recipes, 97 events).
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

@@ -58,7 +58,7 @@ export function Rail({
         </div>
         <div className="flex flex-col gap-1">{items}</div>
         <div className="mt-auto px-2 pb-1 font-mono text-[11px] text-muted">
-          slice 0.1.0 · engine next
+          slice 0.2.0 · engine next
         </div>
       </nav>
     </>

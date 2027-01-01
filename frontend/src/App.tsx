@@ -7,7 +7,7 @@ import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");

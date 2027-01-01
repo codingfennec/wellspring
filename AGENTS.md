@@ -18,7 +18,9 @@ direction; it is binding.
 | Path | Role |
 | --- | --- |
 | `backend/main.py` | app factory, health/config routes, SPA static serving |
-| `backend/db.py` | SQLite connections, migrations, `ping()` |
+| `backend/db.py` | SQLite connections, migration runner, `ping()` |
+| `backend/migrations.py` | explicit up/down migration scripts (v2 = domain schema) |
+| `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
 | `backend/paths.py` | data dir, DB path, dist dir, version |
 | `frontend/src/App.tsx` | shell: rail + canvas + inspector, view state |
 | `frontend/src/nav.ts` | view registry (id, label, icon) |
@@ -27,6 +29,7 @@ direction; it is binding.
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
 | `frontend/src/views/` | Overview, Placeholder (empty states) |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
+| `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `scripts/smoke.cjs` | Playwright smoke: health + rendered shell, both widths |
 
 ## Conventions
@@ -40,7 +43,7 @@ direction; it is binding.
 
 ## Planned engine milestones
 
-Shards → resources/faucets/sinks/recipes → event ingest (CSV/JSON) →
-simulation (conservation invariant, bucket accumulation) → analytics →
-counterfactual diff → export round-trip. Engine code goes in `backend/`
-(`engine/` subpackage) with unit tests in `tests/`.
+Schema + demo seed are done (v2 migrations, `backend.seed`). Next: event
+ingest (CSV/JSON) → simulation (conservation invariant, bucket accumulation)
+→ analytics → counterfactual diff → export round-trip, each with UI. Engine
+code goes in `backend/` (`engine/` subpackage) with unit tests in `tests/`.
