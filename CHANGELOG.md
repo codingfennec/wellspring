@@ -224,3 +224,4 @@
 - run #108: Flow canvas view (graph engine + API + Canvas view)
 - run #109: Metrics dashboard + resource inspector drawer
 - run #114: Metrics dashboard + inspector drawer
+- run #116: Counterfactual simulation with baseline diff
