@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.13.0
+## Vertical slice 0.14.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -83,6 +83,15 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   session and 403 for viewers; reads stay open. The SPA gates behind a Login
   view, shows the role chip + sign-out in the top bar, and swaps write forms
   for read-only notes when signed in as a viewer.
+- Model transfer: `backend/modelio.py` exports a shard's full model —
+  resources, faucets, sinks, recipes, and their relationships — as JSON or
+  YAML (`GET /api/shards/{key}/export?format=json|yaml`) and re-imports it
+  into a fresh shard (`POST /api/models/import`, editor-gated) with strict
+  validation: malformed payloads get 422 with field-level errors, name
+  collisions get 409. The SPA **Transfer** view offers shard pickers, export
+  download/copy, and file/paste import; committed fixtures
+  (`tests/fixtures/emberfall_model.json`/`.yaml`) prove byte-equivalent
+  round-trips in both formats.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.
@@ -116,4 +125,12 @@ node scripts/smoke.cjs                        # Playwright smoke (from /home/ana
 - `DESIGN.md` — fixed art direction
 - `AGENTS.md` — stack, conventions, module map
 
-Engine milestones still to come: export round-trip; see CHANGELOG.md.
+## Demo
+
+A ~10s headless-browser walkthrough: sign in, read the canvas, export a
+shard model, and import it back into a fresh shard.
+
+![Wellspring demo](docs/demo.webm)
+
+Recorded with `scripts/demo.cjs` (Playwright video capture); re-record after
+changing the core flow.

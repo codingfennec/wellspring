@@ -5,8 +5,9 @@ direction; it is binding.
 
 ## Stack
 
-- Backend: FastAPI + uvicorn, SQLite under `data/` (gitignored), pytest +
-  httpx for tests. Python venv at `.venv`.
+- Backend: FastAPI + uvicorn, SQLite under `data/` (gitignored), PyYAML for
+  model export, pytest + httpx for tests. Python venv at `.venv`
+  (`requirements.txt` pins the deps).
 - Frontend: React 18 + Vite + Tailwind v4 (`@tailwindcss/vite`), TypeScript
   strict. Theme tokens live in `frontend/src/index.css` (`--color-*`,
   `--font-*`).
@@ -37,6 +38,8 @@ direction; it is binding.
 | `backend/routes_graph.py` | `GET /api/shards/{key}/graph` (renderable flow graph) |
 | `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
 | `backend/routes_metrics.py` | `POST /api/metrics/balance` (balance metric set) |
+| `backend/modelio.py` | pure model export/import: JSON/YAML serialization, strict validation, fresh-shard import |
+| `backend/routes_modelio.py` | `GET /api/shards/{key}/export?format=`, `POST /api/models/import` (editor-gated) |
 | `backend/routes_simulations.py` | `GET /api/shards`, `POST /api/simulations` (editor-gated), `GET /api/simulations(/{id})` |
 | `backend/routes_snapshots.py` | `GET /api/snapshots/diff` (pairwise), `GET /api/shards/{key}/changelog` (chronological versions) |
 | `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
@@ -48,7 +51,8 @@ direction; it is binding.
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/hooks/useSession.ts` | session state machine: probe `/api/auth/me`, sign in/out |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Login (auth gate), Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Compare (shard vs shard), Simulations (runs + snapshots + counterfactual panel), Changelog (version history + pairwise diff), Ingest, Placeholder |
+| `frontend/src/views/` | Login (auth gate), Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Compare (shard vs shard), Simulations (runs + snapshots + counterfactual panel), Changelog (version history + pairwise diff), Ingest, Transfer (model export/import), Placeholder |
+| `frontend/src/views/Transfer.tsx` | model transfer: shard picker + JSON/YAML export (download/copy), file/paste import into a fresh shard, validation errors |
 | `frontend/src/views/Compare.tsx` | two-shard comparison: pickers + swap, metric delta cards, mismatch chips, union resource table |
 | `frontend/src/views/Counterfactual.tsx` | what-if editor: perturbation rows, baseline picker, run + poll |
 | `frontend/src/views/DiffCard.tsx` | baseline vs counterfactual side-by-side, signed deltas |
@@ -73,11 +77,16 @@ direction; it is binding.
 | `tests/test_compare_api.py` | compare API: seeded ecologies known values, mismatch sets, 404/422, no-data shard |
 | `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_metrics_api.py` | balance metrics API: known values, null ratios, malformed |
+| `tests/test_modelio.py` | model export/import unit tests: fixture round-trips (byte-equivalent), validation errors, collisions |
+| `tests/test_modelio_api.py` | model transfer API: export formats, import round-trip, 401/403/404/409/422 |
 | `tests/test_dashboard_api.py` | shard dashboard API: seeded totals, resource detail, top edges, 404, empty shard |
 | `tests/test_auth.py` | auth unit tests: hashing round-trip, cookie sign/unsign, expired/tampered sessions |
 | `tests/test_auth_api.py` | auth API: demo logins, 401/403 gating, logout, expired + forged cookies |
+| `tests/fixtures/` | committed model export fixtures (`emberfall_model.json`/`.yaml`) for round-trip tests |
 | `tests/test_adapters.py` | adapter timeout enforcement |
 | `scripts/smoke.cjs` | Playwright smoke: login gate, role gating, core flows at both widths, reload persistence |
+| `scripts/demo.cjs` | records `docs/demo.webm` (~10s core walkthrough) via Playwright video capture |
+| `docs/demo.webm` | committed demo recording, embedded in README |
 
 ## Conventions
 
@@ -117,6 +126,10 @@ delta cards, mismatch chips, union resource table). Session auth is done
 cookie sessions from `WELLSPRING_SESSION_SECRET`, `require_editor` gating on
 events + simulations writes; Login view, `useSession` hook, role chip + sign-out
 in the top bar, viewer read-only notes in Ingest/Simulations).
-Next: export round-trip, with UI. Engine code goes in
+Model export/import is done
+(`backend/modelio.py`, `GET /api/shards/{key}/export?format=json|yaml`,
+`POST /api/models/import` editor-gated; Transfer view: export download/copy +
+import into a fresh shard; committed fixtures prove byte-equivalent
+round-trips). Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.

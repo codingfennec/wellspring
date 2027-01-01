@@ -7,6 +7,7 @@ Auto-generated compact file index (read targeted files/line ranges instead of sc
 AGENTS.md
 CHANGELOG.md
 DESIGN.md
+docs/demo.webm
 README.md
 backend/__init__.py
 backend/adapters.py
@@ -24,6 +25,7 @@ backend/engine/snapshotdiff.py
 backend/ingest.py
 backend/main.py
 backend/migrations.py
+backend/modelio.py
 backend/paths.py
 backend/routes.py
 backend/routes_auth.py
@@ -31,6 +33,7 @@ backend/routes_compare.py
 backend/routes_dashboard.py
 backend/routes_graph.py
 backend/routes_metrics.py
+backend/routes_modelio.py
 backend/routes_recipes.py
 backend/routes_simulations.py
 backend/routes_snapshots.py
@@ -63,6 +66,7 @@ frontend/src/views/Metrics.tsx
 frontend/src/views/Overview.tsx
 frontend/src/views/Placeholder.tsx
 frontend/src/views/Simulations.tsx
+frontend/src/views/Transfer.tsx
 frontend/src/views/canvas/FlowGraph.tsx
 frontend/src/views/canvas/layout.ts
 frontend/src/views/metrics/ResourceTable.tsx
@@ -71,8 +75,12 @@ frontend/tsconfig.tsbuildinfo
 frontend/vite.config.ts
 mdtoc/mdtoc.py
 mdtoc/test_mdtoc.py
+requirements.txt
+scripts/demo.cjs
 scripts/smoke.cjs
 start.sh
+tests/fixtures/emberfall_model.json
+tests/fixtures/emberfall_model.yaml
 tests/test_adapters.py
 tests/test_api.py
 tests/test_auth.py
@@ -92,6 +100,8 @@ tests/test_flowgraph.py
 tests/test_flowgraph_api.py
 tests/test_ingest.py
 tests/test_metrics_api.py
+tests/test_modelio.py
+tests/test_modelio_api.py
 tests/test_recipes_api.py
 tests/test_schema.py
 tests/test_simulations_api.py

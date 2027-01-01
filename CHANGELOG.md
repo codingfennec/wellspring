@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.14.0 — model export/import with round-trip
+
+- Backend (`backend/modelio.py`, pure): serializes a shard's full model —
+  resources, faucets, sinks, recipes (inputs/outputs), and shard metadata —
+  as JSON or YAML; import validates strictly (missing fields, wrong types,
+  unknown keys, negative rates → 422 with field-level errors), rejects name
+  collisions (409), and creates a fresh shard on success.
+- API (`backend/routes_modelio.py`): `GET /api/shards/{key}/export?format=`
+  (404 unknown shard), `POST /api/models/import` (editor-gated: 401/403).
+- SPA **Transfer** view: shard picker + JSON/YAML export (download/copy),
+  file-picker or paste import into a fresh shard with inline validation
+  errors; viewer sees a read-only note.
+- Tests: 14 modelio unit tests + 14 API tests; committed fixtures
+  `tests/fixtures/emberfall_model.json`/`.yaml` prove byte-equivalent
+  export→import round-trips at the model level in both formats.
+- Smoke covers export + malformed-import at both widths; `docs/demo.webm`
+  records the ~10s core walkthrough, embedded in README.
+
 ## 0.13.0 — session auth + role gating
 
 - Backend (`backend/auth.py`, v6 users/sessions migration): PBKDF2-HMAC-SHA256
@@ -302,3 +320,4 @@
 - run #118: Snapshot diffing and change log
 - run #119: Multi-shard comparison
 - run #120: Session auth + role gating
+- run #121: Auth and permissions
