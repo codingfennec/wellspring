@@ -84,3 +84,4 @@
 - run #102: Domain schema with reversible migrations
 - run #103: Event ingest API with CSV/JSON import
 - run #104: Flow engine: time-weighted faucet/sink accumulation
+- run #105: Recipe graph expansion with cycle safety
