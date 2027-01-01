@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.0 — multi-shard comparison
+
+- Seed: a second demo ecology, **Tidewall Haven** (coastal delta: fish,
+  kelp, salt, pearl; dry_salt + pearl_dive recipes) with a resource set
+  disjoint from Emberfall Reach — the seed now loads two worlds in one
+  transaction, still idempotent and resettable.
+- Engine (`backend/engine/compare.py`, pure): `compare_shards(left, right)`
+  produces signed world-metric deltas (`right − left`; null when either side
+  has no data), a union resource table with per-side metric rows, net deltas,
+  and `only_in` mismatch markers, dead-set gained/lost, and explicit
+  only-left/only-right lists (12 new unit tests, incl. mismatched sets,
+  null-ratio sides, identical shards, determinism, malformed inputs).
+- API (`backend/routes_compare.py`): `GET /api/shards/compare?a=&b=` builds
+  both dashboard payloads and compares them — missing/identical keys → 422,
+  unknown shard → 404 naming the key, event-free shards compare with
+  explicit nulls (5 new API tests pin seeded totals 430/209 and the disjoint
+  resource sets).
+- SPA: new **Compare** view (`frontend/src/views/Compare.tsx`) — two shard
+  pickers with a swap button, five metric delta cards (amber/teal signed
+  deltas), mismatch chips, dead-resource gained/lost panel, inflation
+  verdict, and a sortable union resource table; loading/empty/error states,
+  verified at 1280px and 390px (zero overflow, swap re-renders with flipped
+  deltas).
+
 ## 0.11.0 — snapshot diffing + change log
 
 - Engine (`backend/engine/snapshotdiff.py`, pure): `diff_snapshots(before,

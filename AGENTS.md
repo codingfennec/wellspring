@@ -27,8 +27,10 @@ direction; it is binding.
 | `backend/engine/metrics.py` | pure balance metrics: inflation index, sink/faucet ratio, velocity, dead resources |
 | `backend/engine/simulate.py` | pure simulation runner: model flows + timestamped events → accumulation, metrics, conservation |
 | `backend/engine/counterfactual.py` | pure perturbation scaling (model copies) + signed baseline diff |
+| `backend/engine/compare.py` | pure cross-shard comparison: signed metric deltas, union resource rows, mismatch + dead-set diffs |
 | `backend/engine/snapshotdiff.py` | pure pairwise snapshot diff: ordered change-log entries (metrics, resources, dead set, conservation) |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
+| `backend/routes_compare.py` | `GET /api/shards/compare?a=&b=` (two-shard comparison document) |
 | `backend/routes_dashboard.py` | `GET /api/shards/{key}/dashboard` (metrics + top edges + resource detail) |
 | `backend/routes_graph.py` | `GET /api/shards/{key}/graph` (renderable flow graph) |
 | `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
@@ -36,14 +38,15 @@ direction; it is binding.
 | `backend/routes_simulations.py` | `GET /api/shards`, `POST /api/simulations`, `GET /api/simulations(/{id})` |
 | `backend/routes_snapshots.py` | `GET /api/snapshots/diff` (pairwise), `GET /api/shards/{key}/changelog` (chronological versions) |
 | `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
-| `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
+| `backend/seed.py` | demo-world seed, two ecologies (Emberfall Reach + Tidewall Haven; `python -m backend.seed [--reset]`) |
 | `backend/paths.py` | data dir, DB path, dist dir, version |
 | `frontend/src/App.tsx` | shell: rail + canvas + inspector, view state |
 | `frontend/src/nav.ts` | view registry (id, label, icon) |
 | `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Simulations (runs + snapshots + counterfactual panel), Changelog (version history + pairwise diff), Ingest, Placeholder |
+| `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Compare (shard vs shard), Simulations (runs + snapshots + counterfactual panel), Changelog (version history + pairwise diff), Ingest, Placeholder |
+| `frontend/src/views/Compare.tsx` | two-shard comparison: pickers + swap, metric delta cards, mismatch chips, union resource table |
 | `frontend/src/views/Counterfactual.tsx` | what-if editor: perturbation rows, baseline picker, run + poll |
 | `frontend/src/views/DiffCard.tsx` | baseline vs counterfactual side-by-side, signed deltas |
 | `frontend/src/views/canvas/` | column layout + SVG renderer for the flow graph |
@@ -62,7 +65,9 @@ direction; it is binding.
 | `tests/test_engine_counterfactual.py` | counterfactual unit tests (−20% known deltas, diff signs, nulls) |
 | `tests/test_counterfactual_api.py` | counterfactual API: perturbed run + diff, validation, baseline refs |
 | `tests/test_engine_snapshotdiff.py` | snapshot diff unit tests (metric/resource/dead/conservation entries, identical + empty diffs) |
+| `tests/test_engine_compare.py` | cross-shard comparison unit tests (deltas, mismatched sets, null ratios, determinism) |
 | `tests/test_snapshotdiff_api.py` | snapshot API: pairwise diff, chronological changelog, 404/422 validation |
+| `tests/test_compare_api.py` | compare API: seeded ecologies known values, mismatch sets, 404/422, no-data shard |
 | `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_metrics_api.py` | balance metrics API: known values, null ratios, malformed |
 | `tests/test_dashboard_api.py` | shard dashboard API: seeded totals, resource detail, top edges, 404, empty shard |
@@ -99,7 +104,10 @@ perturbations/baseline columns, `POST /api/simulations` with
 side-by-side signed deltas). Snapshot diffing and the change log are done
 (`backend/engine/snapshotdiff.py`, `GET /api/snapshots/diff` pairwise diff,
 `GET /api/shards/{key}/changelog` chronological versions, Changelog view:
-version history with expandable diffs + any-two-version compare).
+version history with expandable diffs + any-two-version compare). Multi-shard
+comparison is done (`backend/engine/compare.py`, v2-seed two ecologies,
+`GET /api/shards/compare?a=&b=`, Compare view: shard pickers + swap, metric
+delta cards, mismatch chips, union resource table).
 Next: export round-trip, with UI. Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.

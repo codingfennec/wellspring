@@ -3,13 +3,16 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.11.0
+## Vertical slice 0.12.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
-  events + `imports` batches) and a demo-world seed:
+  events + `imports` batches) and a two-world demo seed:
   `.venv/bin/python -m backend.seed [--reset]` loads **Emberfall Reach**
-  (8 resources, 4 faucets, 3 sinks, 4 recipes, 97 events).
+  (8 resources, 4 faucets, 3 sinks, 4 recipes, 97 events) and **Tidewall
+  Haven** (4 resources, 3 faucets, 3 sinks, 2 recipes, 92 events) — a coastal
+  fishing ecology whose resource set is disjoint from Emberfall's, so the two
+  worlds are a genuine mismatched comparison.
 - Event ingest: `POST /api/events` (JSON) and `POST /api/events/csv`
   (multipart or raw CSV) validate the minimal schema
   (timestamp, actor, resource, delta, reason) per row — malformed rows are
@@ -63,6 +66,13 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   with its diff against the previous one. The SPA **Change log** view renders
   the version history with expandable change rows and an any-two-version
   compare table — the productized replacement for a hand-written build log.
+- Multi-shard comparison: `backend/engine/compare.py` (pure) sides two
+  dashboard payloads against each other — signed world-metric deltas
+  (right − left, null-safe), a union resource table with per-side nets and
+  mismatch markers, dead-set gained/lost, and explicit only-left/only-right
+  lists. `GET /api/shards/compare?a=&b=` serves it; the SPA **Compare** view
+  picks two shards (with swap), shows metric delta cards, a verdict line, and
+  a sortable union table that surfaces divergent ecologies in one view.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

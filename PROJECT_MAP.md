@@ -12,6 +12,7 @@ backend/__init__.py
 backend/adapters.py
 backend/db.py
 backend/engine/__init__.py
+backend/engine/compare.py
 backend/engine/counterfactual.py
 backend/engine/flowgraph.py
 backend/engine/flows.py
@@ -24,6 +25,7 @@ backend/main.py
 backend/migrations.py
 backend/paths.py
 backend/routes.py
+backend/routes_compare.py
 backend/routes_dashboard.py
 backend/routes_graph.py
 backend/routes_metrics.py
@@ -48,6 +50,7 @@ frontend/src/main.tsx
 frontend/src/nav.ts
 frontend/src/views/Canvas.tsx
 frontend/src/views/Changelog.tsx
+frontend/src/views/Compare.tsx
 frontend/src/views/Counterfactual.tsx
 frontend/src/views/DiffCard.tsx
 frontend/src/views/Flows.tsx
@@ -68,9 +71,11 @@ scripts/smoke.cjs
 start.sh
 tests/test_adapters.py
 tests/test_api.py
+tests/test_compare_api.py
 tests/test_counterfactual_api.py
 tests/test_dashboard_api.py
 tests/test_engine_counterfactual.py
+tests/test_engine_compare.py
 tests/test_engine_flows.py
 tests/test_engine_metrics.py
 tests/test_engine_recipes.py
