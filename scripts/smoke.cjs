@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * Playwright smoke test for the Wellspring vertical slice.
+ * Boots start.sh, asserts /api/health 200, and that the SPA shell renders
+ * at desktop and mobile widths with no console errors or overflow.
+ * Run from /home/anas: NODE_PATH=/home/anas/node_modules node scripts/smoke.cjs
+ */
+const { spawn } = require("node:child_process");
+const { chromium } = require("playwright");
+
+const PORT = process.env.SMOKE_PORT || "8123";
+const ROOT = __dirname + "/..";
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const failures = [];
+function check(name, ok, detail = "") {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+  if (!ok) failures.push(name);
+}
+
+async function waitForHealth(timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BASE}/api/health`);
+      if (res.status === 200) return await res.json();
+    } catch {}
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error("health endpoint never came up");
+}
+
+async function main() {
+  const server = spawn("bash", ["start.sh"], {
+    cwd: ROOT,
+    env: { ...process.env, PORT },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let serverLog = "";
+  server.stdout.on("data", (d) => (serverLog += d));
+  server.stderr.on("data", (d) => (serverLog += d));
+
+  try {
+    const health = await waitForHealth();
+    check("GET /api/health → 200", health.status === "ok" && health.db_ok === true, JSON.stringify(health));
+
+    const browser = await chromium.launch();
+    const consoleErrors = [];
+
+    async function visit(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      const res = await page.goto(BASE, { waitUntil: "networkidle" });
+      check(`${label}: page 200`, res.status() === 200, `status ${res.status()}`);
+      await page.waitForSelector("text=Wellspring", { timeout: 10000 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: no horizontal overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visit(1280, 800, "desktop 1280");
+    await visit(390, 844, "mobile 390");
+
+    check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
+    await browser.close();
+  } catch (err) {
+    check("smoke run", false, err.message);
+    console.error(serverLog.slice(-2000));
+  } finally {
+    server.kill("SIGTERM");
+  }
+
+  if (failures.length) {
+    console.error(`\n${failures.length} failure(s): ${failures.join(", ")}`);
+    process.exit(1);
+  }
+  console.log("\nSmoke test passed.");
+}
+
+main();

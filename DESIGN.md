@@ -1,0 +1,58 @@
+# Wellspring — DESIGN.md
+
+Resource-flow balance studio for persistent game worlds. One art direction,
+enforced everywhere; every milestone must comply.
+
+## Palette
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| canvas | `#0E1116` | app background, page shell |
+| panel | `#161B22` | cards, rails, drawers, top bar |
+| panel-2 | `#1C2330` | nested surfaces (stats, inputs) |
+| edge | `#232B36` | 1px borders, dividers, scrollbars |
+| ink | `#E6EDF3` | primary text |
+| muted | `#8B949E` | secondary text, labels |
+| accent | `#2DD4BF` (teal) | primary actions, active nav, healthy states, focus rings |
+| warn | `#F59E0B` (amber) | warnings, degraded states |
+| bad | `#F87171` | errors, offline states (derived, used sparingly) |
+
+No gradients, no marketing hero sections, no decorative imagery. Color carries
+meaning: teal = nominal/primary, amber = attention, red = failure.
+
+## Typography
+
+- **Space Grotesk** — all headings, nav labels, body copy.
+- **IBM Plex Mono** — *every* numeric value: versions, ports, counts, rates,
+  timestamps, chips showing metrics. If a string is a number, it is mono.
+- Loaded via Google Fonts in `index.html`; fallbacks: system sans / mono.
+
+## Layout archetype
+
+Left rail nav (640px, overlay drawer below `lg`) + dense data canvas (main
+scroll region) + right inspector drawer (max 360px sheet, toggled from the top
+bar). Top bar carries brand, version, health chip, inspector toggle.
+
+- Desktop ≥1024px: rail static, canvas fills, inspector overlays as a sheet.
+- Mobile ≤390px: rail collapses behind a menu button, zero horizontal
+  overflow, touch targets ≥36px.
+
+## Tone
+
+Precise instrument panel. Labels are terse and technical; zero marketing
+filler, zero hype copy. Empty states state what is missing and what lands next.
+Loading states say "probing…". Errors surface the exact message plus a retry.
+
+## Component rules
+
+- No raw browser defaults: every `button`, `input`, `select`, `textarea` is
+  styled (height 36px, radius 6–8px, 1px `edge` border, teal focus ring).
+- Cards: `bg-panel`, `border-edge`, `rounded-lg`. Stats: `bg-panel-2` tiles.
+- Tailwind v4 theme tokens in `src/index.css` (`--color-*`, `--font-*`) are the
+  single source of truth — never hardcode hex in components.
+
+## Stack
+
+FastAPI + SQLite backend (`backend/`), React 18 + Vite + Tailwind v4 SPA
+(`frontend/`), one process in production: FastAPI serves `/api/*` and the
+built SPA. Dev mode proxies `/api` to uvicorn on :8000.
