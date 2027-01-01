@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — flow engine: time-weighted bucket accumulation
+
+- New pure engine package `backend/engine/` (no framework or DB deps):
+  `flows.accumulate` distributes signed faucet/sink rates across fixed time
+  buckets weighted by overlap duration, with inflow/outflow/net per bucket
+  and per-resource totals. Buckets align to the grid from epoch zero; output
+  ordering is deterministic (resources sorted, buckets chronological), so
+  out-of-order or shuffled input yields identical results.
+- Timestamps accept epoch seconds or ISO-8601; zero-volume resources (declared
+  without flows, or exactly cancelling) appear with explicit zero totals.
+  `conservation_check` asserts bucket nets reconcile with totals.
+- `tests/test_engine_flows.py`: 10 unit tests covering full/partial bucket
+  weighting, multi-bucket splits, sinks, out-of-order timestamps, zero-volume
+  resources, determinism, and invalid input.
+
 ## 0.3.0 — event ingest (CSV/JSON)
 
 - Migration v3: `events` gains `timestamp`/`source` with a nullable `tick`
@@ -45,3 +60,4 @@
 - `DESIGN.md` fixes palette, typography, layout archetype, and tone.
 - pytest API integration tests + Playwright smoke script.
 - run #102: Domain schema with reversible migrations
+- run #103: Event ingest API with CSV/JSON import

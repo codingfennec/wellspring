@@ -21,6 +21,7 @@ direction; it is binding.
 | `backend/db.py` | SQLite connections, migration runner, `ping()` |
 | `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest) |
 | `backend/ingest.py` | event validation + CSV/JSON batch persistence |
+| `backend/engine/flows.py` | pure time-weighted faucet/sink bucket accumulation |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
 | `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
 | `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
@@ -35,6 +36,7 @@ direction; it is binding.
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `tests/test_ingest.py` | ingest validation unit tests |
 | `tests/test_events_api.py` | ingest API: valid/invalid/empty/oversized |
+| `tests/test_engine_flows.py` | flow engine unit tests (buckets, overlap, determinism) |
 | `tests/test_adapters.py` | adapter timeout enforcement |
 | `scripts/smoke.cjs` | Playwright smoke: health + rendered shell, both widths |
 
@@ -50,8 +52,9 @@ direction; it is binding.
 ## Planned engine milestones
 
 Schema + demo seed + event ingest are done (v2/v3 migrations, `backend.seed`,
-`backend/ingest.py`, Ingest view). Next: simulation (conservation invariant,
-bucket accumulation) → analytics → counterfactual diff → export round-trip,
-each with UI. Engine code goes in `backend/` (`engine/` subpackage) with unit
-tests in `tests/`. Any outbound fetch used by adapters must go through
+`backend/ingest.py`, Ingest view). Flow engine accumulation is done
+(`backend/engine/flows.py`, pure, unit-tested). Next: simulation (conservation
+invariant end-to-end) → analytics → counterfactual diff → export round-trip,
+each with UI. Engine code goes in `backend/engine/` with unit tests in
+`tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.
