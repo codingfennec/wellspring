@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
-import { IconChart, IconCompare, IconDrop, IconFlow, IconGauge, IconImport, IconLog, IconPanel, IconShard, IconSim } from "./components/icons";
+import { IconChart, IconCompare, IconDrop, IconExport, IconFlow, IconGauge, IconImport, IconLog, IconPanel, IconShard, IconSim } from "./components/icons";
 
-export type ViewId = "overview" | "shards" | "resources" | "flows" | "canvas" | "metrics" | "compare" | "simulations" | "changelog" | "ingest";
+export type ViewId = "overview" | "shards" | "resources" | "flows" | "canvas" | "metrics" | "compare" | "simulations" | "changelog" | "ingest" | "transfer";
 
 export type NavItem = {
   id: ViewId;
@@ -21,4 +21,5 @@ export const NAV: NavItem[] = [
   { id: "simulations", label: "Simulations", hint: "Runs & snapshots", icon: IconSim },
   { id: "changelog", label: "Change log", hint: "Snapshot versions", icon: IconLog },
   { id: "ingest", label: "Ingest", hint: "CSV & JSON events", icon: IconImport },
+  { id: "transfer", label: "Transfer", hint: "Export & import models", icon: IconExport },
 ];

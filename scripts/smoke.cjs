@@ -294,6 +294,58 @@ async function main() {
     await visitCompare(1280, 800, "desktop compare");
     await visitCompare(390, 844, "mobile compare");
 
+    // Exercise the model transfer: export the seeded shard as JSON, import it
+    // into a fresh shard through the UI, and confirm malformed documents are
+    // rejected with a clear validation error.
+    async function visitTransfer(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Export & import models"]');
+      await page.waitForSelector("text=Model transfer", { timeout: 10000 });
+      const shardSelect = page.locator("main select").first();
+      await shardSelect.waitFor({ timeout: 10000 });
+      check(`${label}: transfer view lists seeded shards`, await shardSelect.inputValue() === "emberfall");
+
+      // Download the JSON export — the blob download fires a real download event.
+      const download = page.waitForEvent("download", { timeout: 10000 });
+      await page.click("text=Download file");
+      const file = await download;
+      check(`${label}: export downloads a model file`, file.suggestedFilename() === "emberfall_model.json", file.suggestedFilename());
+
+      // Round-trip through the UI: paste the export, import under a fresh key.
+      const modelText = await page.evaluate(() =>
+        fetch("/api/shards/emberfall/export?format=json").then((r) => r.text()),
+      );
+      await page.fill('textarea[aria-label="Model document"]', modelText);
+      const targetKey = width < 768 ? "smoke_import_mobile" : "smoke_import_desktop";
+      await page.fill('input[placeholder="empty = the model\'s own key"]', targetKey);
+      // Scope to <main>: the rail's "Export & import models" hint also matches.
+      await page.locator('main button:has-text("Import model")').first().click();
+      await page.waitForSelector(`text=imported ${targetKey}`, { timeout: 10000 });
+      check(`${label}: model import creates a fresh shard`, true);
+
+      // Malformed document → clear validation error, no crash.
+      await page.fill('textarea[aria-label="Model document"]', "{oops");
+      await page.locator('main button:has-text("Import model")').first().click();
+      await page.waitForSelector('[role="alert"]:has-text("JSON parse error")', { timeout: 10000 });
+      check(`${label}: malformed import reports a validation error`, true);
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: transfer view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitTransfer(1280, 800, "desktop transfer");
+    await visitTransfer(390, 844, "mobile transfer");
+
     // E2E persistence: sign in as the editor, ingest one event through the UI,
     // reload the page, and confirm both the session and the event survived.
     async function visitPersistence(width, height, label) {

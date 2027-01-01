@@ -564,3 +564,43 @@ export async function compareShards(a: string, b: string): Promise<ShardComparis
   if (!res.ok) throw await simError(res);
   return (await res.json()) as ShardComparison;
 }
+
+// --- model export / import ------------------------------------------------------
+
+export type ModelFormat = "json" | "yaml";
+
+export type ModelImportSummary = {
+  shard: { key: string; name: string };
+  counts: { resources: number; faucets: number; sinks: number; recipes: number };
+  source_format: string;
+};
+
+export function exportModelUrl(shardKey: string, format: ModelFormat): string {
+  return `/api/shards/${encodeURIComponent(shardKey)}/export?format=${format}`;
+}
+
+export function modelFileName(shardKey: string, format: ModelFormat): string {
+  return `${shardKey}_model.${format === "yaml" ? "yaml" : "json"}`;
+}
+
+export async function fetchModelExport(shardKey: string, format: ModelFormat): Promise<string> {
+  const res = await fetch(exportModelUrl(shardKey, format));
+  if (!res.ok) throw await simError(res);
+  return res.text();
+}
+
+export async function importModel(
+  text: string,
+  format: ModelFormat,
+  shardKey?: string,
+): Promise<ModelImportSummary> {
+  const payload: Record<string, unknown> = { format, text };
+  if (shardKey?.trim()) payload.shard_key = shardKey.trim();
+  const res = await fetch("/api/models/import", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as ModelImportSummary;
+}

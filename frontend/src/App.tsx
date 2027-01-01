@@ -11,13 +11,14 @@ import { Login } from "./views/Login";
 import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
 import { Changelog } from "./views/Changelog";
+import { Transfer } from "./views/Transfer";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import { useSession } from "./hooks/useSession";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.13.0";
+const VERSION = "0.14.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -91,6 +92,8 @@ export default function App() {
             <Changelog />
           ) : view === "ingest" ? (
             <Ingest canWrite={canWrite} />
+          ) : view === "transfer" ? (
+            <Transfer canWrite={canWrite} />
           ) : (
             <Placeholder view={view} />
           )}
