@@ -29,6 +29,16 @@ ROUND_DIGITS = 9
 
 LAYER_NAMES = ("gather", "stock", "craft", "consume")
 
+# Resources render in category order so the gather → craft → consume story
+# reads top-to-bottom: raws and fuel first, then refined, then food.
+CATEGORY_RANK = {"raw": 0, "fuel": 1, "refined": 2, "food": 3, "other": 4}
+
+
+def _sort_key(node: dict) -> tuple:
+    if node["kind"] == "resource":
+        return (node["layer"], CATEGORY_RANK.get(node["category"], 4), node["key"])
+    return (node["layer"], -1, node["key"])
+
 
 def _round(value: float) -> float:
     return round(value, ROUND_DIGITS)
@@ -182,7 +192,7 @@ def build_flow_graph(
         add_edge("consume", f"resource:{sink['resource']}", f"sink:{sink['key']}",
                  ("sink", sink["resource"], sink["key"], None))
 
-    nodes.sort(key=lambda n: (n["layer"], n["key"]))
+    nodes.sort(key=_sort_key)
     edges.sort(key=lambda e: e["id"])
 
     faucet_total = sum(

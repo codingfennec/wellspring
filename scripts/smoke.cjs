@@ -31,8 +31,8 @@ async function waitForHealth(timeoutMs = 30000) {
 }
 
 async function main() {
-  // Ensure the demo world exists so the Simulations view has a shard to run.
-  spawnSync(".venv/bin/python", ["-m", "backend.seed"], { cwd: ROOT, stdio: "ignore" });
+  // Ensure a deterministic demo world so throughput assertions hold exactly.
+  spawnSync(".venv/bin/python", ["-m", "backend.seed", "--reset"], { cwd: ROOT, stdio: "ignore" });
 
   const server = spawn("bash", ["start.sh"], {
     cwd: ROOT,
@@ -153,6 +153,36 @@ async function main() {
 
     await visitSimulations(1280, 800, "desktop simulations");
     await visitSimulations(390, 844, "mobile simulations");
+
+    // Exercise the flow canvas: the seeded graph renders with per-edge
+    // throughput, and clicking a node pins it into the inspect strip.
+    async function visitCanvas(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Flow graph"]');
+      await page.waitForSelector("text=Flow canvas", { timeout: 10000 });
+      await page.selectOption("select", "emberfall");
+      await page.waitForSelector('svg[aria-label="Resource flow graph"]', { timeout: 10000 });
+      await page.waitForSelector("text=Iron Mine", { timeout: 10000 });
+      await page.waitForSelector("text=120", { timeout: 10000 });
+      check(`${label}: canvas renders seeded graph with throughput`, true);
+      await page.click("svg >> text=Iron Mine");
+      await page.waitForSelector("text=iron_mine", { timeout: 10000 });
+      check(`${label}: clicking a node pins it into inspect`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: canvas view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitCanvas(1280, 800, "desktop canvas");
+    await visitCanvas(390, 844, "mobile canvas");
 
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();

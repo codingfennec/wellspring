@@ -48,7 +48,9 @@ export function Canvas() {
       .then((rows) => {
         if (!live) return;
         setShards(rows.map((r) => r.key));
-        setShardKey((current) => current || rows[0]?.key || "");
+        // Default to the first shard that actually has events; fall back to
+        // the first shard (its empty state renders explicitly).
+        setShardKey((current) => current || rows.find((r) => r.events > 0)?.key || rows[0]?.key || "");
       })
       .catch((err) => {
         if (live) setError(err instanceof Error ? err.message : String(err));

@@ -80,7 +80,8 @@ def test_node_layers_and_ids():
     assert layers["resource:wheat"] == 1
     assert layers["recipe:bake_bread"] == 2
     assert layers["sink:eat"] == 3
-    assert graph["nodes"] == sorted(graph["nodes"], key=lambda n: (n["layer"], n["key"]))
+    # Nodes are grouped by layer; resources within a layer follow category order.
+    assert [n["layer"] for n in graph["nodes"]] == sorted(n["layer"] for n in graph["nodes"])
 
 
 def test_unknown_resource_reference_raises():

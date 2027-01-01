@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.0 — flow canvas view
+
+- New pure module `backend/engine/flowgraph.py`: builds the shard's live
+  gather → craft → consume network — nodes per layer (faucet, resource,
+  recipe, sink) and one edge per model connection with throughput aggregated
+  from events. Aggregation is keyed by (kind, resource, actor) and craft edges
+  filter by delta sign, so a resource that is one recipe's output and another's
+  input (iron ingots) never double-counts. Empty actor falls back to matching
+  every model entity, so seed and ingested events both resolve.
+- API (`backend/routes_graph.py`): `GET /api/shards/{key}/graph` returns the
+  renderable graph + totals; unknown shard → 404, unknown resource reference →
+  422, a shard with no events returns the full model with zero throughput so
+  the UI shows its explicit empty state.
+- SPA: the **Canvas** view — shard picker, stat tiles (events, created,
+  drained, net), SVG graph with throughput labels on every edge (width ∝
+  throughput, dashed = no events yet), hover focus with neighbour dimming,
+  click-to-pin inspect strip, and the no-events empty state. Backwards
+  craft edges route through a bottom lane and consume edges arc over a top
+  lane so the graph stays readable; on narrow screens the graph scrolls inside
+  its panel with zero page overflow. Verified at 1280px and 390px.
+- Tests: `tests/test_flowgraph.py` (6 unit tests: known per-edge throughput,
+  actor disambiguation, empty events, layer ordering, unknown-resource errors,
+  determinism) and `tests/test_flowgraph_api.py` (seeded-world graph: 19 nodes,
+  18 edges, gather/craft/consume throughputs, totals 420/115/305 over 97
+  events, unknown shard 404). Smoke script now exercises the Canvas view at
+  both widths, including node click → inspect.
+
 ## 0.7.0 — simulation runner + snapshots API
 
 - New pure module `backend/engine/simulate.py`: runs the engine over a shard
@@ -144,4 +171,4 @@
 - run #105: Recipe graph expansion with cycle safety
 - run #106: Balance metrics module
 - run #107: Simulation runner + snapshots API
-- run #107: Simulation runner + API endpoint
+- run #108: Flow canvas view (graph engine + API + Canvas view)

@@ -22,10 +22,12 @@ direction; it is binding.
 | `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest) |
 | `backend/ingest.py` | event validation + CSV/JSON batch persistence |
 | `backend/engine/flows.py` | pure time-weighted faucet/sink bucket accumulation |
+| `backend/engine/flowgraph.py` | pure flow-graph builder: nodes per layer, per-edge throughput from events (actor-disambiguated) |
 | `backend/engine/recipes.py` | pure recipe-graph expansion: demand, edges, cycles, depth cap |
 | `backend/engine/metrics.py` | pure balance metrics: inflation index, sink/faucet ratio, velocity, dead resources |
 | `backend/engine/simulate.py` | pure simulation runner: model flows + timestamped events → accumulation, metrics, conservation |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
+| `backend/routes_graph.py` | `GET /api/shards/{key}/graph` (renderable flow graph) |
 | `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
 | `backend/routes_metrics.py` | `POST /api/metrics/balance` (balance metric set) |
 | `backend/routes_simulations.py` | `GET /api/shards`, `POST /api/simulations`, `GET /api/simulations(/{id})` |
@@ -37,12 +39,15 @@ direction; it is binding.
 | `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Flows (recipe expansion), Metrics (balance), Simulations (runs + snapshots), Ingest, Placeholder |
+| `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Simulations (runs + snapshots), Ingest, Placeholder |
+| `frontend/src/views/canvas/` | column layout + SVG renderer for the flow graph |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `tests/test_ingest.py` | ingest validation unit tests |
 | `tests/test_events_api.py` | ingest API: valid/invalid/empty/oversized |
 | `tests/test_engine_flows.py` | flow engine unit tests (buckets, overlap, determinism) |
+| `tests/test_flowgraph.py` | flow-graph builder unit tests (throughput, actor disambiguation, empty events) |
+| `tests/test_flowgraph_api.py` | graph API: seeded-world edges + totals, unknown shard 404 |
 | `tests/test_engine_recipes.py` | recipe expansion unit tests (chains, branches, cycles, depth cap) |
 | `tests/test_engine_metrics.py` | balance metrics unit tests (known values, dead resources, edge cases) |
 | `tests/test_engine_simulate.py` | simulation runner unit tests (known values, skipped events, empty shard, determinism) |
@@ -70,7 +75,9 @@ Schema + demo seed + event ingest are done (v2/v3 migrations, `backend.seed`,
 metrics are done (`backend/engine/metrics.py`, `POST /api/metrics/balance`,
 Metrics view: inflation index, sink/faucet ratio, velocity, dead resources).
 Simulation is done (`backend/engine/simulate.py`, v4 snapshots migration,
-`POST /api/simulations` + status polling, Simulations view). Next:
-counterfactual diff → export round-trip, each with UI. Engine code goes in
+`POST /api/simulations` + status polling, Simulations view). The flow canvas is
+done (`backend/engine/flowgraph.py`, `GET /api/shards/{key}/graph`, Canvas view:
+gather → craft → consume SVG graph, per-edge throughput, hover/inspect, empty
+state). Next: counterfactual diff → export round-trip, each with UI. Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.
