@@ -76,3 +76,13 @@ export function IconClose({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function IconImport({ className = base }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden>
+      <path d="M12 3v10" strokeLinecap="round" />
+      <path d="M8 9l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 17v3h16v-3" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -3,11 +3,12 @@ import { Rail } from "./components/Rail";
 import { TopBar } from "./components/TopBar";
 import { Inspector } from "./components/Inspector";
 import { Overview } from "./views/Overview";
+import { Ingest } from "./views/Ingest";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -33,7 +34,7 @@ export default function App() {
           version={VERSION}
         />
         <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
-          {view === "overview" ? <Overview /> : <Placeholder view={view} />}
+          {view === "overview" ? <Overview /> : view === "ingest" ? <Ingest /> : <Placeholder view={view} />}
         </main>
       </div>
       <Inspector open={inspectorOpen} onClose={() => setInspectorOpen(false)} view={view} state={health.state} />

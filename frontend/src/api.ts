@@ -17,3 +17,69 @@ export async function getConfig(): Promise<{ version: string; api: string }> {
   if (!res.ok) throw new Error(`Config fetch failed: HTTP ${res.status}`);
   return (await res.json()) as { version: string; api: string };
 }
+
+// --- event ingest -----------------------------------------------------------
+
+export type RowError = { line: number; field: string; message: string };
+
+export type IngestSummary = {
+  batch_id: number;
+  source: string;
+  shard: string;
+  filename: string;
+  received: number;
+  inserted: number;
+  errors: RowError[];
+};
+
+export type EventRow = {
+  id: number;
+  shard: string;
+  timestamp: string;
+  actor: string;
+  resource: string;
+  resource_name: string;
+  unit: string;
+  delta: number;
+  reason: string;
+  kind: string;
+  tick: number | null;
+  source: string;
+  created_at: string;
+};
+
+async function ingestResponse(res: Response): Promise<IngestSummary> {
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return (await res.json()) as IngestSummary;
+}
+
+export async function ingestJson(shard: string, events: unknown): Promise<IngestSummary> {
+  const payload = shard.trim() ? { shard: shard.trim(), events } : { events };
+  const res = await fetch("/api/events", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return ingestResponse(res);
+}
+
+export async function ingestCsv(shard: string, file: File): Promise<IngestSummary> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  if (shard.trim()) form.append("shard", shard.trim());
+  const res = await fetch("/api/events/csv", { method: "POST", body: form });
+  return ingestResponse(res);
+}
+
+export async function listEvents(shard?: string): Promise<{ events: EventRow[]; limit: number }> {
+  const params = new URLSearchParams();
+  if (shard?.trim()) params.set("shard", shard.trim());
+  params.set("limit", "50");
+  const res = await fetch(`/api/events?${params}`);
+  if (!res.ok) throw new Error(`Event query failed: HTTP ${res.status}`);
+  return (await res.json()) as { events: EventRow[]; limit: number };
+}

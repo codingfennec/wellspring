@@ -19,17 +19,23 @@ direction; it is binding.
 | --- | --- |
 | `backend/main.py` | app factory, health/config routes, SPA static serving |
 | `backend/db.py` | SQLite connections, migration runner, `ping()` |
-| `backend/migrations.py` | explicit up/down migration scripts (v2 = domain schema) |
+| `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest) |
+| `backend/ingest.py` | event validation + CSV/JSON batch persistence |
+| `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
+| `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
 | `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
 | `backend/paths.py` | data dir, DB path, dist dir, version |
 | `frontend/src/App.tsx` | shell: rail + canvas + inspector, view state |
 | `frontend/src/nav.ts` | view registry (id, label, icon) |
-| `frontend/src/api.ts` | typed fetch helpers |
+| `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Placeholder (empty states) |
+| `frontend/src/views/` | Overview, Ingest, Placeholder |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
+| `tests/test_ingest.py` | ingest validation unit tests |
+| `tests/test_events_api.py` | ingest API: valid/invalid/empty/oversized |
+| `tests/test_adapters.py` | adapter timeout enforcement |
 | `scripts/smoke.cjs` | Playwright smoke: health + rendered shell, both widths |
 
 ## Conventions
@@ -43,7 +49,9 @@ direction; it is binding.
 
 ## Planned engine milestones
 
-Schema + demo seed are done (v2 migrations, `backend.seed`). Next: event
-ingest (CSV/JSON) → simulation (conservation invariant, bucket accumulation)
-→ analytics → counterfactual diff → export round-trip, each with UI. Engine
-code goes in `backend/` (`engine/` subpackage) with unit tests in `tests/`.
+Schema + demo seed + event ingest are done (v2/v3 migrations, `backend.seed`,
+`backend/ingest.py`, Ingest view). Next: simulation (conservation invariant,
+bucket accumulation) → analytics → counterfactual diff → export round-trip,
+each with UI. Engine code goes in `backend/` (`engine/` subpackage) with unit
+tests in `tests/`. Any outbound fetch used by adapters must go through
+`backend/adapters.fetch_json`, which enforces an explicit timeout.

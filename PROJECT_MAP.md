@@ -9,10 +9,13 @@ CHANGELOG.md
 DESIGN.md
 README.md
 backend/__init__.py
+backend/adapters.py
 backend/db.py
+backend/ingest.py
 backend/main.py
 backend/migrations.py
 backend/paths.py
+backend/routes.py
 backend/seed.py
 data/wellspring.db
 frontend/index.html
@@ -29,6 +32,7 @@ frontend/src/hooks/useHealth.ts
 frontend/src/index.css
 frontend/src/main.tsx
 frontend/src/nav.ts
+frontend/src/views/Ingest.tsx
 frontend/src/views/Overview.tsx
 frontend/src/views/Placeholder.tsx
 frontend/tsconfig.json
@@ -38,6 +42,9 @@ mdtoc/mdtoc.py
 mdtoc/test_mdtoc.py
 scripts/smoke.cjs
 start.sh
+tests/test_adapters.py
 tests/test_api.py
+tests/test_events_api.py
+tests/test_ingest.py
 tests/test_schema.py
 ```

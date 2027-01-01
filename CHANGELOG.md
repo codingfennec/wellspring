@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0 — event ingest (CSV/JSON)
+
+- Migration v3: `events` gains `timestamp`/`source` with a nullable `tick`
+  (imported events are timestamp-driven); an `imports` table records one row
+  per ingest batch. Down migration restores the v2 shape losslessly for seed
+  rows.
+- `backend/ingest.py` validates the minimal schema (timestamp, actor,
+  resource, delta, reason) per row: ISO-8601 or epoch timestamps normalize to
+  UTC, unknown resources and zero deltas are field-level errors, and one bad
+  row never aborts the batch.
+- API: `POST /api/events` (JSON body), `POST /api/events/csv` (multipart or
+  raw `text/csv`), `GET /api/events` (shard/resource filters). Payloads over
+  1 MB or 5000 rows are rejected with 413; unknown shards 404; empty payloads
+  422. Omitted shard auto-creates the `default` shard.
+- `backend/adapters.py`: outbound adapter fetches carry an explicit timeout
+  (`FETCH_TIMEOUT_SECONDS = 10`), with AdapterTimeout/AdapterError wrapping.
+- SPA **Ingest** view: JSON paste + CSV upload, shard selector, per-line error
+  list, batch summary, recent-events table; verified at 390px and 1280px.
+- Tests: `tests/test_ingest.py` (unit), `tests/test_events_api.py`
+  (valid/invalid/empty/oversized, multipart CSV), `tests/test_adapters.py`
+  (timeout enforcement).
+
 ## 0.2.0 — domain schema + demo seed
 
 - Explicit up/down migrations (`backend/migrations.py`); v2 models shards,
