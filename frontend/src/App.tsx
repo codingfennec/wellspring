@@ -7,15 +7,17 @@ import { Flows } from "./views/Flows";
 import { Canvas } from "./views/Canvas";
 import { Compare } from "./views/Compare";
 import { Ingest } from "./views/Ingest";
+import { Login } from "./views/Login";
 import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
 import { Changelog } from "./views/Changelog";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
+import { useSession } from "./hooks/useSession";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.12.0";
+const VERSION = "0.13.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -23,6 +25,7 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspected, setInspected] = useState<ResourceDetail | null>(null);
   const health = useHealth();
+  const session = useSession();
 
   function selectView(next: ViewId) {
     setView(next);
@@ -33,6 +36,24 @@ export default function App() {
     setInspected(detail);
     setInspectorOpen(true);
   }
+
+  if (session.state.phase === "loading") {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" aria-hidden />
+          probing session…
+        </div>
+      </div>
+    );
+  }
+
+  if (session.state.phase === "anon") {
+    return <Login onSignIn={(username, password) => session.signIn(username, password)} />;
+  }
+
+  const user = session.state.user;
+  const canWrite = user.role === "editor";
 
   return (
     <div className="flex h-full overflow-hidden">
@@ -50,6 +71,8 @@ export default function App() {
           inspectorOpen={inspectorOpen}
           onToggleInspector={() => setInspectorOpen((v) => !v)}
           version={VERSION}
+          user={user}
+          onLogout={() => void session.signOut()}
         />
         <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
           {view === "overview" ? (
@@ -63,11 +86,11 @@ export default function App() {
           ) : view === "compare" ? (
             <Compare />
           ) : view === "simulations" ? (
-            <Simulations />
+            <Simulations canWrite={canWrite} />
           ) : view === "changelog" ? (
             <Changelog />
           ) : view === "ingest" ? (
-            <Ingest />
+            <Ingest canWrite={canWrite} />
           ) : (
             <Placeholder view={view} />
           )}

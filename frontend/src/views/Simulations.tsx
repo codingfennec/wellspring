@@ -38,7 +38,7 @@ function fmtPrecise(n: number): string {
   return n.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
 }
 
-export function Simulations() {
+export function Simulations({ canWrite }: { canWrite: boolean }) {
   const [shards, setShards] = useState<ShardSummary[] | null>(null);
   const [shardKey, setShardKey] = useState("");
   const [name, setName] = useState("");
@@ -161,6 +161,12 @@ export function Simulations() {
         </p>
         {shards === null ? (
           <div className="mt-4 text-sm text-muted">Loading shards…</div>
+        ) : !canWrite ? (
+          <div className="mt-4 flex items-center gap-3 rounded-md border border-edge bg-panel-2 px-3 py-3 text-sm text-muted">
+            <IconSim className="h-5 w-5 shrink-0 text-muted" />
+            Viewer role — running simulations and counterfactuals is editor-only.
+            Snapshot history below stays readable.
+          </div>
         ) : shards.length === 0 ? (
           <div className="mt-4">
             <EmptyState
@@ -255,7 +261,7 @@ export function Simulations() {
         </Panel>
       ) : null}
 
-      {!snapshot && !error && history !== null && history.length === 0 && shards && shards.length > 0 ? (
+      {!snapshot && !error && canWrite && history !== null && history.length === 0 && shards && shards.length > 0 ? (
         <Panel>
           <div className="flex items-center gap-3 text-sm text-muted">
             <IconSim className="h-5 w-5 text-accent" />
@@ -265,7 +271,7 @@ export function Simulations() {
         </Panel>
       ) : null}
 
-      <Counterfactual />
+      {canWrite ? <Counterfactual /> : null}
     </div>
   );
 }

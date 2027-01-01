@@ -117,3 +117,13 @@ export function IconCompare({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function IconLogout({ className = base }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden>
+      <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 8l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19 12H9" strokeLinecap="round" />
+    </svg>
+  );
+}

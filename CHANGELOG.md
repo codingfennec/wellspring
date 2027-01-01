@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.13.0 — session auth + role gating
+
+- Backend (`backend/auth.py`, v6 users/sessions migration): PBKDF2-HMAC-SHA256
+  password digests (200k rounds, random salt, constant-time verify — never
+  plaintext), cookie sessions signed with HMAC-SHA256 under
+  `WELLSPRING_SESSION_SECRET` (env var; unset → ephemeral per-process secret +
+  warning), server-side session rows with 24h TTL. Demo accounts
+  `worldsmith` (editor) / `scout` (viewer) seed idempotently on `init_db`;
+  `seed --reset` never touches accounts.
+- API (`backend/routes_auth.py`): `POST /api/auth/login` (identical 401 for
+  wrong credentials and unknown users — no enumeration), `POST /api/auth/logout`
+  (idempotent, deletes the session row), `GET /api/auth/me` (public user or
+  null). Write endpoints (`POST /api/events`, `POST /api/events/csv`,
+  `POST /api/simulations`) declare `require_editor`: 401 without a valid
+  session, 403 for viewers; reads stay open.
+- SPA: `useSession` hook probes `/api/auth/me` on load; new **Login** view
+  gates the studio (styled form, exact server error message, demo-credentials
+  block); top bar carries the role chip (editor teal / viewer muted) + sign-out;
+  Ingest and Simulations swap write forms for read-only notes for viewers.
+- Tests: 12 auth unit tests (hashing, sign/unsign, expired/tampered/foreign-
+  secret cookies) + 12 API tests (login/logout/me, 401/403 gating, expired
+  session, rotated secret). Smoke adds login-first navigation at both widths,
+  a reload-persistence check (sign in → ingest → reload → event + session
+  survive), and viewer-gating + sign-out checks.
+
 ## 0.12.0 — multi-shard comparison
 
 - Seed: a second demo ecology, **Tidewall Haven** (coastal delta: fish,
@@ -276,3 +301,4 @@
 - run #116: Counterfactual simulation with baseline diff
 - run #118: Snapshot diffing and change log
 - run #119: Multi-shard comparison
+- run #120: Session auth + role gating

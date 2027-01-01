@@ -30,6 +30,14 @@ async function waitForHealth(timeoutMs = 30000) {
   throw new Error("health endpoint never came up");
 }
 
+// The studio only mounts behind a session; every visit signs in first.
+async function loginAs(page, username, password = "wellspring-demo") {
+  await page.fill('input[name="username"]', username);
+  await page.fill('input[name="password"]', password);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-label="Toggle inspector"]', { timeout: 10000 });
+}
+
 async function main() {
   // Ensure a deterministic demo world so throughput assertions hold exactly.
   spawnSync(".venv/bin/python", ["-m", "backend.seed", "--reset"], { cwd: ROOT, stdio: "ignore" });
@@ -59,6 +67,7 @@ async function main() {
       const res = await page.goto(BASE, { waitUntil: "networkidle" });
       check(`${label}: page 200`, res.status() === 200, `status ${res.status()}`);
       await page.waitForSelector("text=Wellspring", { timeout: 10000 });
+      await loginAs(page, "worldsmith");
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -77,6 +86,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Faucets, sinks, recipes"]');
       await page.waitForSelector("text=Recipe graph expansion", { timeout: 10000 });
@@ -107,6 +117,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Inflation & velocity"]');
       await page.waitForSelector("text=Balance metrics", { timeout: 10000 });
@@ -146,6 +157,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Runs & snapshots"]');
       await page.waitForSelector("text=Run a simulation", { timeout: 10000 });
@@ -174,6 +186,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Flow graph"]');
       await page.waitForSelector("text=Flow canvas", { timeout: 10000 });
@@ -204,6 +217,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Runs & snapshots"]');
       await page.waitForSelector("text=Run a simulation", { timeout: 10000 });
@@ -253,6 +267,7 @@ async function main() {
       });
       page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
       await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
       if (width < 768) await page.click('[aria-label="Open navigation"]');
       await page.click('button[title="Shard vs shard"]');
       await page.waitForSelector("text=Ecology comparison", { timeout: 10000 });
@@ -278,6 +293,80 @@ async function main() {
 
     await visitCompare(1280, 800, "desktop compare");
     await visitCompare(390, 844, "mobile compare");
+
+    // E2E persistence: sign in as the editor, ingest one event through the UI,
+    // reload the page, and confirm both the session and the event survived.
+    async function visitPersistence(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "worldsmith");
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="CSV & JSON events"]');
+      await page.waitForSelector("text=Event ingest", { timeout: 10000 });
+      await page.fill('input[placeholder="empty = default shard"]', "emberfall");
+      await page.fill(
+        "textarea",
+        '[{"timestamp":"2026-01-15T09:00:00Z","actor":"smoke_runner","resource":"iron_ore","delta":5,"reason":"smoke"}]',
+      );
+      await page.click("text=Ingest JSON");
+      await page.waitForSelector("text=1 inserted", { timeout: 10000 });
+      check(`${label}: editor ingest persists through the UI`, true);
+      await page.reload({ waitUntil: "networkidle" });
+      // Session survived the reload: studio mounts, not the login screen.
+      await page.waitForSelector('[aria-label="Toggle inspector"]', { timeout: 10000 });
+      check(`${label}: session survives page reload`, true);
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="CSV & JSON events"]');
+      await page.waitForSelector("text=smoke_runner", { timeout: 10000 });
+      check(`${label}: ingested event visible after reload`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: ingest view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitPersistence(1280, 800, "desktop persistence");
+    await visitPersistence(390, 844, "mobile persistence");
+
+    // Viewer gating: scout sees read-only notes instead of write forms, and
+    // signing out returns to the login screen.
+    async function visitViewer(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      await loginAs(page, "scout");
+      await page.waitForSelector('text=viewer', { timeout: 10000 });
+      check(`${label}: viewer role chip renders`, true);
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="CSV & JSON events"]');
+      await page.waitForSelector("text=Viewer role — event ingest is editor-only", { timeout: 10000 });
+      const ingestButtons = await page.locator('button:has-text("Ingest JSON")').count();
+      check(`${label}: viewer sees no ingest form`, ingestButtons === 0, `found ${ingestButtons}`);
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Runs & snapshots"]');
+      await page.waitForSelector("text=Viewer role — running simulations and counterfactuals is editor-only", { timeout: 10000 });
+      const runButtons = await page.locator('button:has-text("Run simulation")').count();
+      check(`${label}: viewer sees no run form`, runButtons === 0, `found ${runButtons}`);
+      await page.click('[aria-label="Sign out"]');
+      await page.waitForSelector("text=Demo accounts", { timeout: 10000 });
+      check(`${label}: sign out returns to the login screen`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: viewer view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitViewer(1280, 800, "desktop viewer");
+    await visitViewer(390, 844, "mobile viewer");
 
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();

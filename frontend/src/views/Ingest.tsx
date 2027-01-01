@@ -6,7 +6,7 @@ import { IconImport } from "../components/icons";
 const inputClass =
   "h-9 w-full rounded-md border border-edge bg-panel-2 px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50";
 
-export function Ingest() {
+export function Ingest({ canWrite }: { canWrite: boolean }) {
   const [shard, setShard] = useState("");
   const [jsonText, setJsonText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -108,43 +108,53 @@ export function Ingest() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel className="flex flex-col gap-3">
-          <PanelTitle>JSON payload</PanelTitle>
-          <textarea
-            className="min-h-36 flex-1 rounded-md border border-edge bg-panel-2 p-3 font-mono text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50"
-            value={jsonText}
-            onChange={(e) => setJsonText(e.target.value)}
-            placeholder={'[{"timestamp":"2026-01-15T08:30:00Z","actor":"guild","resource":"iron_ore","delta":12,"reason":"shipment"}]'}
-            spellCheck={false}
-          />
-          <Button variant="primary" onClick={submitJson} disabled={busy !== null} title="Validate and persist the JSON events">
-            {busy === "json" ? "Ingesting…" : "Ingest JSON"}
-          </Button>
-        </Panel>
-
-        <Panel className="flex flex-col gap-3">
-          <PanelTitle>CSV upload</PanelTitle>
-          <label
-            className="flex h-9 cursor-pointer items-center justify-center rounded-md border border-dashed border-edge bg-panel-2 px-3 text-sm text-muted hover:border-accent/60"
-            title="Choose a CSV file with columns timestamp, actor, resource, delta, reason"
-          >
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              className="sr-only"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      {canWrite ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel className="flex flex-col gap-3">
+            <PanelTitle>JSON payload</PanelTitle>
+            <textarea
+              className="min-h-36 flex-1 rounded-md border border-edge bg-panel-2 p-3 font-mono text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50"
+              value={jsonText}
+              onChange={(e) => setJsonText(e.target.value)}
+              placeholder={'[{"timestamp":"2026-01-15T08:30:00Z","actor":"guild","resource":"iron_ore","delta":12,"reason":"shipment"}]'}
+              spellCheck={false}
             />
-            {file ? file.name : "Choose CSV file…"}
-          </label>
-          <Button variant="primary" onClick={submitCsv} disabled={busy !== null} title="Validate and persist the CSV rows">
-            {busy === "csv" ? "Ingesting…" : "Ingest CSV"}
-          </Button>
-          <p className="text-xs text-muted">
-            Header required: <span className="font-mono">timestamp, actor, resource, delta</span>; reason optional.
+            <Button variant="primary" onClick={submitJson} disabled={busy !== null} title="Validate and persist the JSON events">
+              {busy === "json" ? "Ingesting…" : "Ingest JSON"}
+            </Button>
+          </Panel>
+
+          <Panel className="flex flex-col gap-3">
+            <PanelTitle>CSV upload</PanelTitle>
+            <label
+              className="flex h-9 cursor-pointer items-center justify-center rounded-md border border-dashed border-edge bg-panel-2 px-3 text-sm text-muted hover:border-accent/60"
+              title="Choose a CSV file with columns timestamp, actor, resource, delta, reason"
+            >
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              {file ? file.name : "Choose CSV file…"}
+            </label>
+            <Button variant="primary" onClick={submitCsv} disabled={busy !== null} title="Validate and persist the CSV rows">
+              {busy === "csv" ? "Ingesting…" : "Ingest CSV"}
+            </Button>
+            <p className="text-xs text-muted">
+              Header required: <span className="font-mono">timestamp, actor, resource, delta</span>; reason optional.
+            </p>
+          </Panel>
+        </div>
+      ) : (
+        <Panel className="flex items-center gap-3">
+          <IconImport className="h-5 w-5 shrink-0 text-muted" />
+          <p className="text-sm text-muted">
+            Viewer role — event ingest is editor-only. Sign in as an editor to import
+            JSON or CSV events; the table below stays readable.
           </p>
         </Panel>
-      </div>
+      )}
 
       {summary && (
         <Panel className="flex flex-col gap-3">

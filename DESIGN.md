@@ -55,6 +55,20 @@ Loading states say "probing…". Errors surface the exact message plus a retry.
 - Tailwind v4 theme tokens in `src/index.css` (`--color-*`, `--font-*`) are the
   single source of truth — never hardcode hex in components.
 
+## Auth surface
+
+The studio mounts behind a session. The **login gate** is a centered card
+(`bg-panel`, `border-edge`) on the bare canvas: brand dot + name, one short
+sentence, username/password inputs (36px, teal focus ring), a primary teal
+sign-in button, and a `bg-panel-2` demo-credentials block in IBM Plex Mono —
+credentials are numbers/strings, so they are mono, never marketing copy.
+Wrong credentials answer with the exact server message in a `bad` alert.
+
+Once signed in, the top bar carries a role chip: `editor` renders teal `accent`
+(action-capable), `viewer` renders muted (read-only) — color carries meaning,
+same rule as deltas. Sign-out is a 36px icon button with a `bad` hover.
+Viewer role replaces write forms with a terse read-only note; no dead buttons.
+
 ## Stack
 
 FastAPI + SQLite backend (`backend/`), React 18 + Vite + Tailwind v4 SPA

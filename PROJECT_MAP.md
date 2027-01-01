@@ -10,6 +10,7 @@ DESIGN.md
 README.md
 backend/__init__.py
 backend/adapters.py
+backend/auth.py
 backend/db.py
 backend/engine/__init__.py
 backend/engine/compare.py
@@ -25,6 +26,7 @@ backend/main.py
 backend/migrations.py
 backend/paths.py
 backend/routes.py
+backend/routes_auth.py
 backend/routes_compare.py
 backend/routes_dashboard.py
 backend/routes_graph.py
@@ -45,6 +47,7 @@ frontend/src/components/TopBar.tsx
 frontend/src/components/icons.tsx
 frontend/src/components/ui.tsx
 frontend/src/hooks/useHealth.ts
+frontend/src/hooks/useSession.ts
 frontend/src/index.css
 frontend/src/main.tsx
 frontend/src/nav.ts
@@ -55,6 +58,7 @@ frontend/src/views/Counterfactual.tsx
 frontend/src/views/DiffCard.tsx
 frontend/src/views/Flows.tsx
 frontend/src/views/Ingest.tsx
+frontend/src/views/Login.tsx
 frontend/src/views/Metrics.tsx
 frontend/src/views/Overview.tsx
 frontend/src/views/Placeholder.tsx
@@ -71,6 +75,8 @@ scripts/smoke.cjs
 start.sh
 tests/test_adapters.py
 tests/test_api.py
+tests/test_auth.py
+tests/test_auth_api.py
 tests/test_compare_api.py
 tests/test_counterfactual_api.py
 tests/test_dashboard_api.py

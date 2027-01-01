@@ -18,6 +18,35 @@ export async function getConfig(): Promise<{ version: string; api: string }> {
   return (await res.json()) as { version: string; api: string };
 }
 
+// --- session auth ------------------------------------------------------------
+
+export type AuthUser = { username: string; role: "editor" | "viewer" };
+
+export async function getMe(): Promise<AuthUser | null> {
+  const res = await fetch("/api/auth/me");
+  if (!res.ok) throw new Error(`Session probe failed: HTTP ${res.status}`);
+  const body = (await res.json()) as { user: AuthUser | null };
+  return body.user;
+}
+
+export async function login(username: string, password: string): Promise<AuthUser> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return ((await res.json()) as { user: AuthUser }).user;
+}
+
+export async function logout(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+}
+
 // --- event ingest -----------------------------------------------------------
 
 export type RowError = { line: number; field: string; message: string };

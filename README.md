@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.12.0
+## Vertical slice 0.13.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -73,6 +73,16 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   lists. `GET /api/shards/compare?a=&b=` serves it; the SPA **Compare** view
   picks two shards (with swap), shows metric delta cards, a verdict line, and
   a sortable union table that surfaces divergent ecologies in one view.
+- Session auth: `backend/auth.py` stores PBKDF2-HMAC-SHA256 password digests
+  (never plaintext) and issues cookie sessions signed with HMAC-SHA256 under
+  `WELLSPRING_SESSION_SECRET` (read from the environment; unset falls back to
+  an ephemeral per-process secret with a warning — nothing hardcoded). Demo
+  accounts seed idempotently: `worldsmith` (editor) and `scout` (viewer),
+  shared demo password `wellspring-demo`. Write endpoints (`POST /api/events`,
+  `POST /api/events/csv`, `POST /api/simulations`) answer 401 without a valid
+  session and 403 for viewers; reads stay open. The SPA gates behind a Login
+  view, shows the role chip + sign-out in the top bar, and swaps write forms
+  for read-only notes when signed in as a viewer.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.
@@ -82,6 +92,10 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
 ```bash
 ./start.sh            # builds SPA if needed, serves on $PORT (default 8000)
 ```
+
+Set `WELLSPRING_SESSION_SECRET` in the environment for production (sessions
+then survive restarts); unset uses an ephemeral per-process secret and logs a
+warning. `WELLSPRING_DB_DIR` overrides the SQLite data directory.
 
 Dev: `.venv/bin/python -m uvicorn backend.main:app --port 8000` and
 `npm --prefix frontend run dev`.

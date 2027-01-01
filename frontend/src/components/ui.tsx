@@ -30,12 +30,14 @@ export function Button({
   variant = "ghost",
   title,
   disabled,
+  type = "button",
 }: {
   children: ReactNode;
   onClick?: () => void;
   variant?: "primary" | "ghost";
   title?: string;
   disabled?: boolean;
+  type?: "button" | "submit";
 }) {
   const base =
     "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
@@ -44,7 +46,7 @@ export function Button({
       ? "bg-accent text-canvas hover:bg-accent-dim"
       : "border border-edge bg-panel-2 text-ink hover:border-accent/60";
   return (
-    <button type="button" className={`${base} ${styles}`} onClick={onClick} title={title} disabled={disabled}>
+    <button type={type} className={`${base} ${styles}`} onClick={onClick} title={title} disabled={disabled}>
       {children}
     </button>
   );
