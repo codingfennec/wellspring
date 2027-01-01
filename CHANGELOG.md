@@ -144,3 +144,4 @@
 - run #105: Recipe graph expansion with cycle safety
 - run #106: Balance metrics module
 - run #107: Simulation runner + snapshots API
+- run #107: Simulation runner + API endpoint

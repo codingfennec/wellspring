@@ -4,6 +4,7 @@ import { TopBar } from "./components/TopBar";
 import { Inspector } from "./components/Inspector";
 import { Overview } from "./views/Overview";
 import { Flows } from "./views/Flows";
+import { Canvas } from "./views/Canvas";
 import { Ingest } from "./views/Ingest";
 import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
@@ -11,7 +12,7 @@ import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.7.0";
+const VERSION = "0.8.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -41,6 +42,8 @@ export default function App() {
             <Overview />
           ) : view === "flows" ? (
             <Flows />
+          ) : view === "canvas" ? (
+            <Canvas />
           ) : view === "metrics" ? (
             <Metrics />
           ) : view === "simulations" ? (

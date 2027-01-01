@@ -266,3 +266,44 @@ export async function listSimulations(shard?: string): Promise<Simulation[]> {
   if (!res.ok) throw await simError(res);
   return ((await res.json()) as { simulations: Simulation[] }).simulations;
 }
+
+// --- flow graph canvas -------------------------------------------------------
+
+export type GraphNodeKind = "faucet" | "resource" | "recipe" | "sink";
+
+export type GraphNode = {
+  id: string;
+  kind: GraphNodeKind;
+  key: string;
+  name: string;
+  layer: number;
+  unit?: string;
+  category?: string;
+};
+
+export type GraphEdge = {
+  id: string;
+  kind: "gather" | "craft" | "consume";
+  source: string;
+  target: string;
+  throughput: number;
+  events: number;
+};
+
+export type ShardGraph = {
+  shard: { key: string; name: string; description: string };
+  layers: string[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  totals: { events: number; faucet: number; sink: number; net: number };
+};
+
+export async function getShardGraph(shardKey: string): Promise<ShardGraph> {
+  const res = await fetch(`/api/shards/${encodeURIComponent(shardKey)}/graph`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+    throw new Error(detail);
+  }
+  return (await res.json()) as ShardGraph;
+}
