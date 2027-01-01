@@ -71,6 +71,6 @@ metrics are done (`backend/engine/metrics.py`, `POST /api/metrics/balance`,
 Metrics view: inflation index, sink/faucet ratio, velocity, dead resources).
 Simulation is done (`backend/engine/simulate.py`, v4 snapshots migration,
 `POST /api/simulations` + status polling, Simulations view). Next:
-counterfactual diff → export round-trip, each with UI. Engine code goes in `backend/engine/` with
-unit tests in `tests/`. Any outbound fetch used by adapters must go through
+counterfactual diff → export round-trip, each with UI. Engine code goes in
+`backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.
