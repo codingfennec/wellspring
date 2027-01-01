@@ -29,7 +29,7 @@ export function TopBar({
       <button
         type="button"
         onClick={onToggleMenu}
-        className="flex h-9 w-9 items-center justify-center rounded-md border border-edge text-muted hover:text-ink lg:hidden"
+        className="relative z-50 flex h-9 w-9 items-center justify-center rounded-md border border-edge text-muted hover:text-ink lg:hidden"
         aria-label={menuOpen ? "Close navigation" : "Open navigation"}
         title="Navigation"
       >

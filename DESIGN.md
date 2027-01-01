@@ -20,6 +20,10 @@ enforced everywhere; every milestone must comply.
 No gradients, no marketing hero sections, no decorative imagery. Color carries
 meaning: teal = nominal/primary, amber = attention, red = failure.
 
+Signed deltas (counterfactual diffs) follow the same logic: positive delta
+(stock grows → inflation pressure) renders amber `warn`, negative delta
+(contraction) renders teal `accent`, zero/no-data renders muted.
+
 ## Typography
 
 - **Space Grotesk** — all headings, nav labels, body copy.

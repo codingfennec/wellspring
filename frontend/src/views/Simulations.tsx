@@ -11,6 +11,7 @@ import {
 } from "../api";
 import { Button, Chip, EmptyState, Panel, PanelTitle, Stat } from "../components/ui";
 import { IconSim } from "../components/icons";
+import { Counterfactual } from "./Counterfactual";
 
 const inputClass =
   "h-9 w-full rounded-md border border-edge bg-panel-2 px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/50";
@@ -263,6 +264,8 @@ export function Simulations() {
           </div>
         </Panel>
       ) : null}
+
+      <Counterfactual />
     </div>
   );
 }

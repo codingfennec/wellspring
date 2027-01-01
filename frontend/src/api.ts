@@ -189,6 +189,41 @@ export type ShardSummary = {
 
 export type SimStatus = "running" | "done" | "failed";
 
+export type Perturbations = {
+  faucets?: Record<string, number>;
+  sinks?: Record<string, number>;
+  recipes?: Record<string, number>;
+};
+
+// --- counterfactual diff ------------------------------------------------------
+
+export type MetricDelta = {
+  baseline: number | null;
+  counterfactual: number | null;
+  delta: number | null;
+};
+
+export type ResourceDeltaRow = {
+  resource: string;
+  baseline: ResourceMetric | null;
+  counterfactual: ResourceMetric | null;
+  delta: { inflow: number; outflow: number; net: number; velocity: number } | null;
+  status_changed: boolean;
+};
+
+export type CounterfactualDiff = {
+  metrics: {
+    faucet_total: MetricDelta;
+    sink_total: MetricDelta;
+    net_total: MetricDelta;
+    inflation_index: MetricDelta;
+    sink_to_faucet_ratio: MetricDelta;
+  };
+  resources: ResourceDeltaRow[];
+  dead: { baseline: string[]; counterfactual: string[]; gained: string[]; lost: string[] };
+  conservation: boolean;
+};
+
 export type SimResult = {
   faucet_total: number;
   sink_total: number;
@@ -202,6 +237,8 @@ export type SimResult = {
   events_skipped: number;
   dead: string[];
   resources: ResourceMetric[];
+  diff?: CounterfactualDiff | null;
+  baseline_id?: number | null;
 };
 
 export type Simulation = {
@@ -215,6 +252,8 @@ export type Simulation = {
   error: string | null;
   created_at: string;
   result: SimResult | null;
+  baseline_id?: number | null;
+  perturbations?: Perturbations | null;
 };
 
 async function simError(res: Response): Promise<Error> {
@@ -235,6 +274,8 @@ export async function runSimulation(input: {
   start: number;
   end: number;
   bucketSize?: number;
+  perturbations?: Perturbations;
+  baseline?: number;
 }): Promise<{ id: number; status: SimStatus }> {
   const payload: Record<string, unknown> = {
     shard: input.shard,
@@ -243,6 +284,8 @@ export async function runSimulation(input: {
   };
   if (input.name?.trim()) payload.name = input.name.trim();
   if (input.bucketSize) payload.bucket_size = input.bucketSize;
+  if (input.perturbations) payload.perturbations = input.perturbations;
+  if (input.baseline) payload.baseline = input.baseline;
   const res = await fetch("/api/simulations", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -280,6 +323,15 @@ export type DashboardEdge = {
 
 export type FaucetDetail = { key: string; name: string; rate: number };
 export type SinkDetail = { key: string; name: string; rate: number };
+
+export type ModelFaucet = { key: string; name: string; rate: number; resource: string };
+export type ModelSink = { key: string; name: string; rate: number; resource: string };
+export type ModelRecipe = {
+  key: string;
+  name: string;
+  inputs: { resource: string; quantity: number }[];
+  outputs: { resource: string; quantity: number }[];
+};
 export type RecipeRole = {
   recipe: string;
   name: string;
@@ -303,6 +355,9 @@ export type ShardDashboard = {
   metrics: BalanceMetrics;
   top_edges: DashboardEdge[];
   resources: ResourceDetail[];
+  faucets: ModelFaucet[];
+  sinks: ModelSink[];
+  recipes: ModelRecipe[];
   events: number;
 };
 

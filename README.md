@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.9.0
+## Vertical slice 0.10.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -48,6 +48,13 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   banner, stat tiles, top edges, and a sortable resource table; selecting a
   row opens the **inspector drawer** with that resource's faucets, sinks, and
   recipes (bottom sheet on mobile).
+- Counterfactual simulation: `backend/engine/counterfactual.py` scales a
+  *copy* of the model (faucet/sink rates by key, recipe yields by event
+  actor) and diffs the re-run against a stored baseline snapshot — signed
+  deltas per metric and per resource, dead-resource gained/lost, null-safe
+  ratios. `POST /api/simulations` accepts `perturbations` + `baseline`; the
+  SPA **Simulations** view shows baseline vs counterfactual side by side with
+  amber/teal signed-delta styling.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.
@@ -77,5 +84,4 @@ node scripts/smoke.cjs                        # Playwright smoke (from /home/ana
 - `DESIGN.md` — fixed art direction
 - `AGENTS.md` — stack, conventions, module map
 
-Engine milestones still to come: counterfactual diff, export round-trip; see
-CHANGELOG.md.
+Engine milestones still to come: export round-trip; see CHANGELOG.md.

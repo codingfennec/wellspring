@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.10.0 — counterfactual simulation + baseline diff
+
+- Engine (`backend/engine/counterfactual.py`, pure): `parse_perturbations`
+  validates faucet/sink/recipe key → positive-multiplier maps;
+  `apply_perturbations` returns *scaled copies* of the model (faucets/sinks
+  match by key, events by `actor` = recipe key) so the stored world is never
+  mutated; `diff_results` produces signed deltas (`counterfactual − baseline`)
+  per world metric and per resource, plus dead-resource gained/lost sets, with
+  null ratios diffing to null. Known-value tests pin the exact downstream
+  deltas of a −20% recipe yield and a −20% faucet rate (22 new tests).
+- API: v5 migration adds `snapshots.perturbations` + `snapshots.baseline_id`
+  (reversible). `POST /api/simulations` accepts optional `perturbations` and
+  `baseline`; the worker scales a copy of the model, runs the engine, and
+  stores the diff against the referenced baseline payload. Unknown shard →
+  404, malformed perturbation/baseline → 422, mid-flight failure persists as
+  `status: failed`. Dashboard response now includes raw model
+  `faucets`/`sinks`/`recipes` for the picker.
+- SPA: the **Simulations** view gains a counterfactual panel — shard +
+  baseline pickers, faucet/sink/recipe perturbation rows with multipliers,
+  run + poll — and a `DiffCard` showing baseline vs counterfactual side by
+  side with signed deltas (amber = growth, teal = contraction), perturbation
+  chips, conservation verdict, and dead-resource gained/lost chips. The
+  baseline picker prefers an unperturbed snapshot so diffs show real deltas.
+  Verified at 1280px and 390px (zero overflow, hamburger drawer opens/closes).
+
 ## 0.9.0 — metrics dashboard + resource inspector
 
 - API (`backend/routes_dashboard.py`): `GET /api/shards/{key}/dashboard`

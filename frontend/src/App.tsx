@@ -13,7 +13,7 @@ import { useHealth } from "./hooks/useHealth";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.9.0";
+const VERSION = "0.10.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");

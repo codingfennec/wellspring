@@ -19,13 +19,14 @@ direction; it is binding.
 | --- | --- |
 | `backend/main.py` | app factory, health/config routes, SPA static serving |
 | `backend/db.py` | SQLite connections, migration runner, `ping()` |
-| `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest) |
+| `backend/migrations.py` | explicit up/down migration scripts (v2 domain, v3 ingest, v4 snapshots, v5 counterfactual) |
 | `backend/ingest.py` | event validation + CSV/JSON batch persistence |
 | `backend/engine/flows.py` | pure time-weighted faucet/sink bucket accumulation |
 | `backend/engine/flowgraph.py` | pure flow-graph builder: nodes per layer, per-edge throughput from events (actor-disambiguated) |
 | `backend/engine/recipes.py` | pure recipe-graph expansion: demand, edges, cycles, depth cap |
 | `backend/engine/metrics.py` | pure balance metrics: inflation index, sink/faucet ratio, velocity, dead resources |
 | `backend/engine/simulate.py` | pure simulation runner: model flows + timestamped events → accumulation, metrics, conservation |
+| `backend/engine/counterfactual.py` | pure perturbation scaling (model copies) + signed baseline diff |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
 | `backend/routes_dashboard.py` | `GET /api/shards/{key}/dashboard` (metrics + top edges + resource detail) |
 | `backend/routes_graph.py` | `GET /api/shards/{key}/graph` (renderable flow graph) |
@@ -40,7 +41,9 @@ direction; it is binding.
 | `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Simulations (runs + snapshots), Ingest, Placeholder |
+| `frontend/src/views/` | Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Simulations (runs + snapshots + counterfactual panel), Ingest, Placeholder |
+| `frontend/src/views/Counterfactual.tsx` | what-if editor: perturbation rows, baseline picker, run + poll |
+| `frontend/src/views/DiffCard.tsx` | baseline vs counterfactual side-by-side, signed deltas |
 | `frontend/src/views/canvas/` | column layout + SVG renderer for the flow graph |
 | `frontend/src/views/metrics/` | sortable per-resource table (rows open the inspector) |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
@@ -54,6 +57,8 @@ direction; it is binding.
 | `tests/test_engine_metrics.py` | balance metrics unit tests (known values, dead resources, edge cases) |
 | `tests/test_engine_simulate.py` | simulation runner unit tests (known values, skipped events, empty shard, determinism) |
 | `tests/test_simulations_api.py` | simulation API: seeded-world run, polling, listing, structured errors |
+| `tests/test_engine_counterfactual.py` | counterfactual unit tests (−20% known deltas, diff signs, nulls) |
+| `tests/test_counterfactual_api.py` | counterfactual API: perturbed run + diff, validation, baseline refs |
 | `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_metrics_api.py` | balance metrics API: known values, null ratios, malformed |
 | `tests/test_dashboard_api.py` | shard dashboard API: seeded totals, resource detail, top edges, 404, empty shard |
@@ -83,7 +88,10 @@ done (`backend/engine/flowgraph.py`, `GET /api/shards/{key}/graph`, Canvas view:
 gather → craft → consume SVG graph, per-edge throughput, hover/inspect, empty
 state). The metrics dashboard is done (`backend/routes_dashboard.py`,
 `GET /api/shards/{key}/dashboard`, Metrics view: five metric groups, sortable
-resource table, inspector drawer with faucets/sinks/recipes). Next:
-counterfactual diff → export round-trip, each with UI. Engine code goes in
+resource table, inspector drawer with faucets/sinks/recipes). The
+counterfactual simulation is done (`backend/engine/counterfactual.py`, v5
+perturbations/baseline columns, `POST /api/simulations` with
+`perturbations`+`baseline`, Simulations view: perturbation rows + DiffCard
+side-by-side signed deltas). Next: export round-trip, with UI. Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.
