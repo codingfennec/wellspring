@@ -411,3 +411,78 @@ export async function getShardGraph(shardKey: string): Promise<ShardGraph> {
   }
   return (await res.json()) as ShardGraph;
 }
+
+// --- snapshot diffing + changelog ----------------------------------------------
+
+export type SnapshotDiffEntry = {
+  kind: "metric" | "resource_added" | "resource_removed" | "resource_field" | "status" | "dead_gained" | "dead_lost" | "conservation";
+  scope: "world" | "resource";
+  key: string;
+  field: string | null;
+  label: string;
+  before: unknown;
+  after: unknown;
+  delta: number | null;
+};
+
+export type SnapshotDiffSummary = {
+  entries: number;
+  metrics_changed: number;
+  resources_added: number;
+  resources_removed: number;
+  resources_changed: number;
+  status_changed: number;
+  dead_changed: number;
+  conservation_changed: number;
+};
+
+export type SnapshotDiff = {
+  identical: boolean;
+  summary: SnapshotDiffSummary;
+  entries: SnapshotDiffEntry[];
+};
+
+export type VersionMetrics = {
+  faucet_total: number;
+  sink_total: number;
+  net_total: number;
+  inflation_index: number | null;
+  sink_to_faucet_ratio: number | null;
+};
+
+export type VersionSummary = {
+  id: number;
+  name: string;
+  status: SimStatus;
+  start: number;
+  end: number;
+  bucket_size: number;
+  created_at: string;
+  error: string | null;
+  perturbations?: Perturbations | null;
+  metrics?: VersionMetrics;
+  dead_count?: number;
+};
+
+export type ChangelogVersion = VersionSummary & { changes: SnapshotDiff | null; note: string };
+
+export type ShardChangelog = {
+  shard: { id: number; key: string; name: string; description: string };
+  versions: ChangelogVersion[];
+};
+
+export async function getSnapshotDiff(
+  fromId: number,
+  toId: number,
+): Promise<{ from: VersionSummary; to: VersionSummary; diff: SnapshotDiff }> {
+  const params = new URLSearchParams({ from: String(fromId), to: String(toId) });
+  const res = await fetch(`/api/snapshots/diff?${params}`);
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as { from: VersionSummary; to: VersionSummary; diff: SnapshotDiff };
+}
+
+export async function getShardChangelog(shardKey: string): Promise<ShardChangelog> {
+  const res = await fetch(`/api/shards/${encodeURIComponent(shardKey)}/changelog`);
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as ShardChangelog;
+}

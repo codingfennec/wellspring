@@ -195,6 +195,55 @@ async function main() {
     await visitCanvas(1280, 800, "desktop canvas");
     await visitCanvas(390, 844, "mobile canvas");
 
+    // Exercise the change log: capture two versions with different ranges,
+    // then verify the chronological log, expandable diffs, and pairwise compare.
+    async function visitChangelog(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Runs & snapshots"]');
+      await page.waitForSelector("text=Run a simulation", { timeout: 10000 });
+      // Target the main form's range inputs (the counterfactual panel below has
+      // its own copies) and widen the window on the second run so the two
+      // versions genuinely differ — identical windows would diff to nothing.
+      const start = page.getByLabel("Start (epoch s)").first();
+      const end = page.getByLabel("End (epoch s)").first();
+      const startVal = Number(await start.inputValue());
+      await end.fill(String(startVal + 3600));
+      await page.click("text=Run simulation");
+      await page.waitForSelector("text=Conservation holds", { timeout: 20000 });
+      await end.fill(String(startVal + 7200));
+      await page.click("text=Run simulation");
+      await page.waitForSelector("text=Conservation holds", { timeout: 20000 });
+      check(`${label}: two versions captured`, true);
+      // Open the change log.
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Snapshot versions"]');
+      await page.waitForSelector("text=Version history", { timeout: 10000 });
+      await page.waitForSelector("text=/\\d+ changes/", { timeout: 10000 });
+      check(`${label}: changelog lists versions with change counts`, true);
+      // Expand the newer version's diff → entry rows with signed deltas.
+      await page.click('button[title*="Compared against"]');
+      await page.waitForSelector("text=Net stock", { timeout: 10000 });
+      check(`${label}: expanding a version shows diff entries`, true);
+      // Pairwise compare defaults to the two newest versions.
+      await page.waitForSelector("text=Compare any two versions", { timeout: 10000 });
+      await page.waitForSelector("text=Δ", { timeout: 10000 });
+      check(`${label}: pairwise compare renders the delta table`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: changelog view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitChangelog(1280, 800, "desktop changelog");
+    await visitChangelog(390, 844, "mobile changelog");
+
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();
   } catch (err) {

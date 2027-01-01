@@ -8,12 +8,13 @@ import { Canvas } from "./views/Canvas";
 import { Ingest } from "./views/Ingest";
 import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
+import { Changelog } from "./views/Changelog";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.10.0";
+const VERSION = "0.11.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -60,6 +61,8 @@ export default function App() {
             <Metrics onInspect={inspectResource} selectedKey={inspected?.key ?? null} />
           ) : view === "simulations" ? (
             <Simulations />
+          ) : view === "changelog" ? (
+            <Changelog />
           ) : view === "ingest" ? (
             <Ingest />
           ) : (

@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.10.0
+## Vertical slice 0.11.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -55,6 +55,14 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   ratios. `POST /api/simulations` accepts `perturbations` + `baseline`; the
   SPA **Simulations** view shows baseline vs counterfactual side by side with
   amber/teal signed-delta styling.
+- Snapshot diffing: `backend/engine/snapshotdiff.py` turns any two stored
+  versions into an ordered change log (metric moves, resource add/remove and
+  field deltas, status flips, dead-set changes, conservation verdict).
+  `GET /api/snapshots/diff?from=&to=` diffs any two completed snapshots of a
+  shard; `GET /api/shards/{key}/changelog` lists every version oldest-first
+  with its diff against the previous one. The SPA **Change log** view renders
+  the version history with expandable change rows and an any-two-version
+  compare table — the productized replacement for a hand-written build log.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

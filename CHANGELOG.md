@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.11.0 — snapshot diffing + change log
+
+- Engine (`backend/engine/snapshotdiff.py`, pure): `diff_snapshots(before,
+  after)` turns any two stored result payloads into a deterministic ordered
+  change log — world metric moves (`created`, `destroyed`, `net stock`,
+  inflation index, sink→faucet ratio), resource add/remove, per-resource
+  field deltas (`inflow`, `outflow`, `net`, `velocity`, signed
+  `after − before`), status flips, dead-set gained/lost, and conservation
+  verdict flips. Identical versions yield zero entries with `identical:
+  true`; no-data ratios diff to null deltas, never invented numbers
+  (26 new tests: known-value entry pins, ordering, identical + empty diffs).
+- API (`backend/routes_snapshots.py`): `GET /api/snapshots/diff?from=&to=`
+  diffs any two completed snapshots of one shard (unknown → 404, cross-shard
+  / missing params / unfinished version → 422);
+  `GET /api/shards/{key}/changelog` lists every completed version of a shard
+  oldest-first, each carrying its diff against the previous version plus a
+  compact metric summary — a world's history reads like a release log.
+- SPA: new **Change log** view (`frontend/src/views/Changelog.tsx`) —
+  shard picker, chronological version history with expandable per-version
+  change rows (kind chip, what moved, before → after, signed delta),
+  summary chips for the change categories that fired, and a "compare any two
+  versions" panel defaulting to the two newest. Empty states for shards
+  without versions; verified at 1280px and 390px (zero overflow, hamburger
+  drawer, pairwise delta table renders).
+
 ## 0.10.0 — counterfactual simulation + baseline diff
 
 - Engine (`backend/engine/counterfactual.py`, pure): `parse_perturbations`

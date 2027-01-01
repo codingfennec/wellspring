@@ -18,6 +18,7 @@ backend/engine/flows.py
 backend/engine/metrics.py
 backend/engine/recipes.py
 backend/engine/simulate.py
+backend/engine/snapshotdiff.py
 backend/ingest.py
 backend/main.py
 backend/migrations.py
@@ -28,6 +29,7 @@ backend/routes_graph.py
 backend/routes_metrics.py
 backend/routes_recipes.py
 backend/routes_simulations.py
+backend/routes_snapshots.py
 backend/seed.py
 data/wellspring.db
 frontend/index.html
@@ -45,6 +47,7 @@ frontend/src/index.css
 frontend/src/main.tsx
 frontend/src/nav.ts
 frontend/src/views/Canvas.tsx
+frontend/src/views/Changelog.tsx
 frontend/src/views/Counterfactual.tsx
 frontend/src/views/DiffCard.tsx
 frontend/src/views/Flows.tsx
@@ -72,6 +75,7 @@ tests/test_engine_flows.py
 tests/test_engine_metrics.py
 tests/test_engine_recipes.py
 tests/test_engine_simulate.py
+tests/test_engine_snapshotdiff.py
 tests/test_events_api.py
 tests/test_flowgraph.py
 tests/test_flowgraph_api.py
@@ -80,4 +84,5 @@ tests/test_metrics_api.py
 tests/test_recipes_api.py
 tests/test_schema.py
 tests/test_simulations_api.py
+tests/test_snapshotdiff_api.py
 ```

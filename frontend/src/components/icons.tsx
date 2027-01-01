@@ -96,3 +96,14 @@ export function IconSim({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function IconLog({ className = base }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden>
+      <path d="M4 8h13" strokeLinecap="round" />
+      <path d="M14 5l3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 16H7" strokeLinecap="round" />
+      <path d="M10 13l-3 3 3 3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
