@@ -1,0 +1,8 @@
+# Wellspring backend dependencies (Python 3.14, venv at .venv).
+fastapi==0.170.9
+uvicorn==0.58.0
+PyYAML==6.0.5
+python-multipart==0.0.37
+# Tests
+pytest==9.2.0
+httpx==0.29.0

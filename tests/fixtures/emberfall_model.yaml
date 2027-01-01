@@ -1,0 +1,109 @@
+format: wellspring.model
+version: 1
+shard:
+  key: emberfall
+  name: Emberfall Reach
+  description: 'Volcanic frontier world: mining economy with a forge chain and a bread
+    supply line.'
+resources:
+- key: bread
+  name: Bread
+  category: food
+  unit: unit
+- key: coal
+  name: Coal
+  category: fuel
+  unit: kg
+- key: copper_ingot
+  name: Copper Ingot
+  category: refined
+  unit: unit
+- key: copper_ore
+  name: Copper Ore
+  category: raw
+  unit: kg
+- key: iron_ingot
+  name: Iron Ingot
+  category: refined
+  unit: unit
+- key: iron_ore
+  name: Iron Ore
+  category: raw
+  unit: kg
+- key: steel_ingot
+  name: Steel Ingot
+  category: refined
+  unit: unit
+- key: wheat
+  name: Wheat
+  category: raw
+  unit: kg
+faucets:
+- key: coal_seam
+  name: Coal Seam
+  resource: coal
+  rate: 9.0
+- key: copper_pit
+  name: Copper Pit
+  resource: copper_ore
+  rate: 6.0
+- key: iron_mine
+  name: Iron Mine
+  resource: iron_ore
+  rate: 12.0
+- key: wheat_field
+  name: Wheat Field
+  resource: wheat
+  rate: 15.0
+sinks:
+- key: bread_consumption
+  name: Bread Consumption
+  resource: bread
+  rate: 8.0
+- key: ore_weathering
+  name: Ore Weathering
+  resource: iron_ore
+  rate: 1.5
+- key: wheat_spoilage
+  name: Wheat Spoilage
+  resource: wheat
+  rate: 2.0
+recipes:
+- key: bake_bread
+  name: Bake Bread
+  inputs:
+  - resource: wheat
+    quantity: 3.0
+  outputs:
+  - resource: bread
+    quantity: 1.0
+- key: forge_steel
+  name: Forge Steel
+  inputs:
+  - resource: coal
+    quantity: 2.0
+  - resource: iron_ingot
+    quantity: 1.0
+  outputs:
+  - resource: steel_ingot
+    quantity: 1.0
+- key: smelt_copper
+  name: Smelt Copper
+  inputs:
+  - resource: coal
+    quantity: 1.0
+  - resource: copper_ore
+    quantity: 2.0
+  outputs:
+  - resource: copper_ingot
+    quantity: 1.0
+- key: smelt_iron
+  name: Smelt Iron
+  inputs:
+  - resource: coal
+    quantity: 1.0
+  - resource: iron_ore
+    quantity: 2.0
+  outputs:
+  - resource: iron_ingot
+    quantity: 1.0

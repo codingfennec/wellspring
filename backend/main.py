@@ -17,6 +17,7 @@ from .routes_compare import register_compare_routes
 from .routes_dashboard import register_dashboard_routes
 from .routes_graph import register_graph_routes
 from .routes_metrics import register_metrics_routes
+from .routes_modelio import register_model_routes
 from .routes_recipes import register_recipe_routes
 from .routes_simulations import register_simulation_routes
 from .routes_snapshots import register_snapshot_routes
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     register_graph_routes(app)
     register_recipe_routes(app)
     register_metrics_routes(app)
+    register_model_routes(app)
     register_simulation_routes(app)
     register_snapshot_routes(app)
 
