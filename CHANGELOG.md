@@ -114,3 +114,4 @@
 - run #104: Flow engine: time-weighted faucet/sink accumulation
 - run #105: Recipe graph expansion with cycle safety
 - run #106: Balance metrics module
+- run #106: Balance metrics module

@@ -184,6 +184,28 @@ CREATE INDEX IF NOT EXISTS idx_events_shard_tick ON events (shard_id, tick);
 CREATE INDEX IF NOT EXISTS idx_events_resource_tick ON events (resource_id, tick);
 """
 
+# v4: simulation snapshots. A ``snapshots`` row records one simulation run:
+# the chosen shard, time range, bucket size, lifecycle status
+# (``running`` → ``done``/``failed``), the serialized result, and the error
+# message when a run fails. Cascades on shard deletion like every domain table.
+_SNAPSHOTS_UP = """
+CREATE TABLE IF NOT EXISTS snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shard_id INTEGER NOT NULL REFERENCES shards(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'done', 'failed')),
+    start REAL NOT NULL,
+    end REAL NOT NULL,
+    bucket_size REAL NOT NULL,
+    result TEXT,
+    error TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_snapshots_shard ON snapshots (shard_id, id);
+"""
+
+_SNAPSHOTS_DOWN = "DROP TABLE IF EXISTS snapshots;"
+
 MIGRATIONS: list[Migration] = [
     Migration(
         version=1,
@@ -196,10 +218,12 @@ MIGRATIONS: list[Migration] = [
     ),
     Migration(version=2, up=_DOMAIN_UP, down=_DOMAIN_DOWN),
     Migration(version=3, up=_IMPORT_UP, down=_IMPORT_DOWN),
+    Migration(version=4, up=_SNAPSHOTS_UP, down=_SNAPSHOTS_DOWN),
 ]
 
 # Tables in dependency-safe order (children first) for wipes and snapshots.
 DOMAIN_TABLES = [
+    "snapshots",
     "imports",
     "events",
     "recipe_outputs",

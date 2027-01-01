@@ -14,6 +14,7 @@ from .paths import DIST_DIR, VERSION
 from .routes import register_event_routes
 from .routes_metrics import register_metrics_routes
 from .routes_recipes import register_recipe_routes
+from .routes_simulations import register_simulation_routes
 
 
 def create_app() -> FastAPI:
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     register_event_routes(app)
     register_recipe_routes(app)
     register_metrics_routes(app)
+    register_simulation_routes(app)
 
     # Serve the built SPA. Static assets first, then an index fallback so
     # deep links survive a hard refresh.
