@@ -3,13 +3,16 @@
 - ``GET /api/shards``            list shards with model/event counts.
 - ``POST /api/simulations``      queue a run over a shard's time range and
   persist a ``running`` snapshot; the engine executes in the background.
+  Optional ``perturbations`` (faucet/sink/recipe key → positive multiplier)
+  scale the model before the run, and optional ``baseline`` (snapshot id)
+  makes the worker diff the result against that stored snapshot.
 - ``GET /api/simulations/{id}``  poll one snapshot (status + result/error).
 - ``GET /api/simulations``       list snapshots (shard filter), without the
   bulky result payload.
 
-Failures are structured: unknown shard → 404, malformed input → 422, and a
-run that throws mid-flight is persisted as ``status: failed`` with the error
-message instead of vanishing.
+Failures are structured: unknown shard → 404, malformed input or an invalid
+baseline reference → 422, and a run that throws mid-flight is persisted as
+``status: failed`` with the error message instead of vanishing.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .db import db
+from .engine.counterfactual import apply_perturbations, diff_results, parse_perturbations
 from .engine.simulate import run_simulation
 from .routes import _read_limited
 
@@ -39,8 +43,11 @@ def _snapshot_json(row, *, with_result: bool) -> dict:
         "end": row["end"],
         "bucket_size": row["bucket_size"],
         "error": row["error"],
+        "baseline_id": row["baseline_id"],
         "created_at": row["created_at"],
     }
+    if row["perturbations"]:
+        out["perturbations"] = json.loads(row["perturbations"])
     if with_result and row["result"]:
         out["result"] = json.loads(row["result"])
     return out
@@ -50,7 +57,9 @@ def _run_simulation(snapshot_id: int) -> None:
     """Background worker: execute the engine and persist the outcome."""
     with db() as con:
         row = con.execute(
-            "SELECT shard_id FROM snapshots WHERE id = ?", (snapshot_id,)
+            "SELECT shard_id, start, end, bucket_size, perturbations, baseline_id "
+            "FROM snapshots WHERE id = ?",
+            (snapshot_id,),
         ).fetchone()
         if row is None:
             return
@@ -59,21 +68,24 @@ def _run_simulation(snapshot_id: int) -> None:
             resources = [r["key"] for r in con.execute(
                 "SELECT key FROM resources WHERE shard_id = ? ORDER BY key", (shard_id,))]
             faucets = [dict(r) for r in con.execute(
-                "SELECT r.key AS resource, f.rate FROM faucets f "
+                "SELECT f.key, r.key AS resource, f.rate FROM faucets f "
                 "JOIN resources r ON r.id = f.resource_id WHERE f.shard_id = ?", (shard_id,))]
             sinks = [dict(r) for r in con.execute(
-                "SELECT r.key AS resource, s.rate FROM sinks s "
+                "SELECT s.key, r.key AS resource, s.rate FROM sinks s "
                 "JOIN resources r ON r.id = s.resource_id WHERE s.shard_id = ?", (shard_id,))]
             events = [dict(r) for r in con.execute(
-                "SELECT r.key AS resource, e.delta, e.timestamp FROM events e "
+                "SELECT r.key AS resource, e.delta, e.timestamp, e.actor FROM events e "
                 "JOIN resources r ON r.id = e.resource_id WHERE e.shard_id = ? "
                 "ORDER BY e.id LIMIT ?", (shard_id, MAX_EVENTS))]
-            sim_row = con.execute(
-                "SELECT start, end, bucket_size FROM snapshots WHERE id = ?", (snapshot_id,)
-            ).fetchone()
+
+            # Counterfactual: scale a *copy* of the model, never the stored rows.
+            if row["perturbations"]:
+                perturbations = parse_perturbations(json.loads(row["perturbations"]))
+                faucets, sinks, events = apply_perturbations(faucets, sinks, events, perturbations)
+
             result = run_simulation(
                 resources, faucets, sinks, events,
-                sim_row["start"], sim_row["end"], sim_row["bucket_size"],
+                row["start"], row["end"], row["bucket_size"],
             )
             payload = {
                 "faucet_total": result.metrics.faucet_total,
@@ -89,6 +101,14 @@ def _run_simulation(snapshot_id: int) -> None:
                 "dead": list(result.metrics.dead),
                 "resources": [asdict(row) for row in result.metrics.resources],
             }
+            # Counterfactual diff against the stored baseline snapshot.
+            if row["baseline_id"] is not None:
+                baseline_row = con.execute(
+                    "SELECT result FROM snapshots WHERE id = ?", (row["baseline_id"],)
+                ).fetchone()
+                if baseline_row is not None and baseline_row["result"]:
+                    payload["baseline_id"] = row["baseline_id"]
+                    payload["diff"] = diff_results(json.loads(baseline_row["result"]), payload)
             con.execute(
                 "UPDATE snapshots SET status = 'done', result = ?, error = NULL WHERE id = ?",
                 (json.dumps(payload), snapshot_id),
@@ -150,14 +170,44 @@ def register_simulation_routes(app: FastAPI) -> None:
             return JSONResponse({"detail": f"name must be a non-empty string (max {MAX_NAME_LEN})"}, status_code=422)
         name = name.strip()[:MAX_NAME_LEN]
 
+        # Counterfactual knobs: optional positive multipliers per faucet/sink/recipe.
+        perturbations_json = None
+        if payload.get("perturbations") is not None:
+            try:
+                perturbations = parse_perturbations(payload["perturbations"])
+            except ValueError as exc:
+                return JSONResponse({"detail": str(exc)}, status_code=422)
+            if perturbations.empty:
+                return JSONResponse(
+                    {"detail": "perturbations must include at least one faucet, sink, or recipe multiplier"},
+                    status_code=422,
+                )
+            perturbations_json = json.dumps(perturbations.as_dict())
+
+        # Optional baseline: the stored snapshot this run diffs against.
+        baseline_id = payload.get("baseline")
         with db() as con:
             shard = con.execute("SELECT id FROM shards WHERE key = ?", (shard_key,)).fetchone()
             if shard is None:
                 return JSONResponse({"detail": f"unknown shard '{shard_key}'"}, status_code=404)
+            if baseline_id is not None:
+                if isinstance(baseline_id, bool) or not isinstance(baseline_id, int):
+                    return JSONResponse({"detail": "baseline must be a snapshot id (integer)"}, status_code=422)
+                baseline = con.execute(
+                    "SELECT shard_id, status FROM snapshots WHERE id = ?", (baseline_id,)
+                ).fetchone()
+                if baseline is None:
+                    return JSONResponse({"detail": f"unknown baseline simulation {baseline_id}"}, status_code=404)
+                if baseline["shard_id"] != shard["id"]:
+                    return JSONResponse({"detail": "baseline simulation belongs to a different shard"}, status_code=422)
+                if baseline["status"] != "done":
+                    return JSONResponse({"detail": "baseline simulation is not complete (status: done required)"},
+                                        status_code=422)
             snapshot_id = con.execute(
-                "INSERT INTO snapshots (shard_id, name, status, start, end, bucket_size) "
-                "VALUES (?, ?, 'running', ?, ?, ?)",
-                (shard["id"], name, float(start), float(end), float(bucket_size)),
+                "INSERT INTO snapshots (shard_id, name, status, start, end, bucket_size, "
+                "perturbations, baseline_id) VALUES (?, ?, 'running', ?, ?, ?, ?, ?)",
+                (shard["id"], name, float(start), float(end), float(bucket_size),
+                 perturbations_json, baseline_id),
             ).lastrowid
         background_tasks.add_task(_run_simulation, snapshot_id)
         return JSONResponse(
@@ -177,7 +227,8 @@ def register_simulation_routes(app: FastAPI) -> None:
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = (
             "SELECT sn.id, s.key AS shard, sn.name, sn.status, sn.start, sn.end, "
-            "sn.bucket_size, sn.error, sn.created_at FROM snapshots sn "
+            "sn.bucket_size, sn.error, sn.baseline_id, sn.perturbations, sn.created_at "
+            "FROM snapshots sn "
             f"JOIN shards s ON s.id = sn.shard_id {where} ORDER BY sn.id DESC LIMIT ?"
         )
         with db() as con:
@@ -190,7 +241,7 @@ def register_simulation_routes(app: FastAPI) -> None:
         with db() as con:
             row = con.execute(
                 "SELECT sn.id, s.key AS shard, sn.name, sn.status, sn.start, sn.end, "
-                "sn.bucket_size, sn.result, sn.error, sn.created_at "
+                "sn.bucket_size, sn.result, sn.error, sn.baseline_id, sn.perturbations, sn.created_at "
                 "FROM snapshots sn JOIN shards s ON s.id = sn.shard_id WHERE sn.id = ?",
                 (snapshot_id,),
             ).fetchone()

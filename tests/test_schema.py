@@ -43,11 +43,11 @@ def _snapshot(connection) -> dict[str, list]:
 
 
 def test_up_is_idempotent(path):
-    assert db.migrate_up(path) == 4
+    assert db.migrate_up(path) == 5
     assert db.migrate_up(path) == 0  # second run applies nothing
     connection = db.connect(path)
     try:
-        assert db.current_version(path) == 4
+        assert db.current_version(path) == 5
         assert set(DOMAIN_TABLES) <= _table_names(connection)
     finally:
         connection.close()
@@ -65,7 +65,7 @@ def test_up_down_up_cycle_is_lossless(path):
     before = _snapshot(connection)
     connection.close()
 
-    assert db.migrate_down(path, target=0) == 4
+    assert db.migrate_down(path, target=0) == 5
     connection = db.connect(path)
     try:
         assert not set(DOMAIN_TABLES) & _table_names(connection)  # domain gone

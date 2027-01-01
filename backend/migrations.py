@@ -206,6 +206,22 @@ CREATE INDEX IF NOT EXISTS idx_snapshots_shard ON snapshots (shard_id, id);
 
 _SNAPSHOTS_DOWN = "DROP TABLE IF EXISTS snapshots;"
 
+# v5: counterfactual runs. A snapshot may carry the perturbations it was run
+# with (JSON: faucet/sink/recipe key → multiplier) and point at the baseline
+# snapshot it diffs against. Both columns are nullable — plain runs are
+# unaffected, and the baseline reference is dropped if the baseline is
+# deleted. SQLite ≥3.35 supports DROP COLUMN, so the down script reverses
+# this without a table rebuild.
+_COUNTERFACTUAL_UP = """
+ALTER TABLE snapshots ADD COLUMN perturbations TEXT;
+ALTER TABLE snapshots ADD COLUMN baseline_id INTEGER REFERENCES snapshots(id) ON DELETE SET NULL;
+"""
+
+_COUNTERFACTUAL_DOWN = """
+ALTER TABLE snapshots DROP COLUMN baseline_id;
+ALTER TABLE snapshots DROP COLUMN perturbations;
+"""
+
 MIGRATIONS: list[Migration] = [
     Migration(
         version=1,
@@ -219,6 +235,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=2, up=_DOMAIN_UP, down=_DOMAIN_DOWN),
     Migration(version=3, up=_IMPORT_UP, down=_IMPORT_DOWN),
     Migration(version=4, up=_SNAPSHOTS_UP, down=_SNAPSHOTS_DOWN),
+    Migration(version=5, up=_COUNTERFACTUAL_UP, down=_COUNTERFACTUAL_DOWN),
 ]
 
 # Tables in dependency-safe order (children first) for wipes and snapshots.

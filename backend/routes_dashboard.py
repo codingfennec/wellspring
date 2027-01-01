@@ -12,6 +12,9 @@ the resource inspector need:
 - ``resources`` — per-resource model detail (name, category, unit, faucets,
   sinks, recipe roles) merged with its metric row, so selecting a resource
   in the UI opens the inspector without further fetches.
+- ``faucets``/``sinks``/``recipes`` — the shard's raw model lists, so the
+  counterfactual editor can offer faucet, sink, and recipe pickers without
+  another round trip.
 
 Unknown shard → 404; a shard with no events returns the model with explicit
 no-data metrics (never a crash).
@@ -181,6 +184,9 @@ def _build_dashboard(data: dict) -> dict:
             "name": data["shard"]["name"],
             "description": data["shard"].get("description", ""),
         },
+        "faucets": data["faucets"],
+        "sinks": data["sinks"],
+        "recipes": data["recipes"],
         "metrics": {
             "faucet_total": metrics.faucet_total,
             "sink_total": metrics.sink_total,
