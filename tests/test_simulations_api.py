@@ -38,13 +38,16 @@ def test_shards_list_includes_seeded_world(client):
     res = client.get("/api/shards")
     assert res.status_code == 200
     shards = res.json()["shards"]
-    assert len(shards) == 1
-    ember = shards[0]
-    assert ember["key"] == "emberfall"
+    assert len(shards) == 2
+    by_key = {s["key"]: s for s in shards}
+    ember = by_key["emberfall"]
     assert ember["resources"] == 8
     assert ember["faucets"] == 4
     assert ember["sinks"] == 3
     assert ember["events"] > 0
+    tide = by_key["tidewall"]
+    assert tide["resources"] == 4
+    assert tide["events"] > 0
 
 
 def test_simulation_on_seeded_world_returns_snapshot(client):

@@ -106,7 +106,8 @@ def test_recipe_input_requires_valid_recipe(con):
 
 def test_deleting_a_shard_cascades(con):
     seed_demo_world(con)
-    con.execute("DELETE FROM shards WHERE key = ?", (DEMO_SHARD["key"],))
+    for world_key in (DEMO_SHARD["key"], "tidewall"):
+        con.execute("DELETE FROM shards WHERE key = ?", (world_key,))
     for table in DOMAIN_TABLES:
         assert con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
 
@@ -184,15 +185,17 @@ def test_check_constraints_reject_bad_values(con):
 # --- seed ---------------------------------------------------------------------
 
 
-def test_seed_produces_non_empty_demo_shard(con):
+def test_seed_produces_non_empty_demo_worlds(con):
     counts = seed_demo_world(con)
-    assert counts["shards"] == 1
-    assert counts["resources"] == 8
-    assert counts["faucets"] == 4
-    assert counts["sinks"] == 3
-    assert counts["recipes"] == 4
+    assert counts["shards"] == 2
+    assert counts["resources"] == 12  # 8 emberfall + 4 tidewall, disjoint keys
+    assert counts["faucets"] == 7
+    assert counts["sinks"] == 6
+    assert counts["recipes"] == 6
     assert counts["events"] > 0
-    shard = con.execute("SELECT key, name FROM shards").fetchone()
+    shard = con.execute(
+        "SELECT key, name FROM shards WHERE key = ?", (DEMO_SHARD["key"],)
+    ).fetchone()
     assert (shard["key"], shard["name"]) == (DEMO_SHARD["key"], DEMO_SHARD["name"])
 
     faucets_in = con.execute("SELECT COALESCE(SUM(delta), 0) FROM events WHERE kind = 'faucet'").fetchone()[0]
@@ -205,7 +208,7 @@ def test_seed_is_idempotent(con):
     first = seed_demo_world(con)
     second = seed_demo_world(con)
     assert second == first  # no duplicate rows on re-run
-    assert con.execute("SELECT COUNT(*) FROM shards").fetchone()[0] == 1
+    assert con.execute("SELECT COUNT(*) FROM shards").fetchone()[0] == 2
 
 
 def test_seed_reset_rebuilds_identically(con):

@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from .db import init_db, ping
 from .paths import DIST_DIR, VERSION
 from .routes import register_event_routes
+from .routes_compare import register_compare_routes
 from .routes_dashboard import register_dashboard_routes
 from .routes_graph import register_graph_routes
 from .routes_metrics import register_metrics_routes
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
         return JSONResponse({"version": VERSION, "api": "/api"})
 
     register_event_routes(app)
+    register_compare_routes(app)
     register_dashboard_routes(app)
     register_graph_routes(app)
     register_recipe_routes(app)

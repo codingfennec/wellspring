@@ -1,10 +1,15 @@
-"""Seed a small demo world so later UI tasks have real data to render.
+"""Seed the demo worlds so the UI has real data to render.
 
-The demo shard is **Emberfall Reach**: a volcanic frontier world with a
-mining economy (iron, copper, coal), a forge chain (ore → ingots → steel),
-and a bread supply line (wheat → bread). Ten ticks of faucet, sink, and
-recipe events are generated from the model itself, so flows stay
-self-consistent.
+Two ecologies are seeded so cross-shard comparison has meaningful input:
+
+- **Emberfall Reach** — volcanic frontier: mining economy (iron, copper,
+  coal), a forge chain (ore → ingots → steel), and a bread supply line.
+- **Tidewall Haven** — coastal delta: fishing economy with salt evaporation
+  and a pearl-diving trade. Its resource set is disjoint from Emberfall's,
+  which makes the two ecologies a genuine mismatched comparison.
+
+Events are generated from each model (faucets/sinks fire every tick, recipes
+follow a per-shard schedule), so flows stay self-consistent.
 
 Run directly:
 
@@ -58,7 +63,6 @@ DEMO_RECIPES = [
 ]
 
 # Recipe runs per tick, 0..9. Faucets and sinks fire every tick.
-DEMO_TICKS = 10
 DEMO_SCHEDULE: dict[int, list[str]] = {
     1: ["bake_bread"],
     2: ["smelt_iron"],
@@ -71,7 +75,58 @@ DEMO_SCHEDULE: dict[int, list[str]] = {
     9: ["forge_steel"],
 }
 
-_RECIPES_BY_KEY = {recipe["key"]: recipe for recipe in DEMO_RECIPES}
+TIDE_SHARD = {
+    "key": "tidewall",
+    "name": "Tidewall Haven",
+    "description": "Coastal delta world: fishing economy with salt evaporation and a pearl-diving trade.",
+}
+
+# Disjoint from Emberfall's resource set — a genuine mismatched comparison.
+TIDE_RESOURCES = [
+    {"key": "fish", "name": "Fish", "category": "raw", "unit": "kg"},
+    {"key": "kelp", "name": "Kelp", "category": "raw", "unit": "kg"},
+    {"key": "salt", "name": "Salt", "category": "refined", "unit": "kg"},
+    {"key": "pearl", "name": "Pearl", "category": "other", "unit": "unit"},
+]
+
+TIDE_FAUCETS = [
+    {"key": "fish_school", "name": "Fish School", "resource": "fish", "rate": 10.0},
+    {"key": "kelp_bed", "name": "Kelp Bed", "resource": "kelp", "rate": 6.0},
+    {"key": "brine_seep", "name": "Brine Seep", "resource": "salt", "rate": 3.0},
+]
+
+TIDE_SINKS = [
+    {"key": "fish_predation", "name": "Fish Predation", "resource": "fish", "rate": 4.0},
+    {"key": "kelp_rot", "name": "Kelp Rot", "resource": "kelp", "rate": 2.0},
+    {"key": "pearl_trade", "name": "Pearl Trade", "resource": "pearl", "rate": 1.0},
+]
+
+TIDE_RECIPES = [
+    {"key": "dry_salt", "name": "Dry Salt", "inputs": {"kelp": 2.0}, "outputs": {"salt": 3.0}},
+    {"key": "pearl_dive", "name": "Pearl Dive", "inputs": {"kelp": 1.0, "fish": 1.0}, "outputs": {"pearl": 1.0}},
+]
+
+TIDE_SCHEDULE: dict[int, list[str]] = {
+    1: ["dry_salt"],
+    2: ["pearl_dive"],
+    3: ["dry_salt"],
+    4: ["pearl_dive"],
+    5: ["dry_salt"],
+    6: ["pearl_dive"],
+    7: ["dry_salt"],
+    8: ["pearl_dive"],
+    9: ["dry_salt"],
+}
+
+DEMO_TICKS = 10
+
+World = dict  # shard + resources + faucets + sinks + recipes + schedule bundle
+WORLDS: list[World] = [
+    {"shard": DEMO_SHARD, "resources": DEMO_RESOURCES, "faucets": DEMO_FAUCETS,
+     "sinks": DEMO_SINKS, "recipes": DEMO_RECIPES, "schedule": DEMO_SCHEDULE},
+    {"shard": TIDE_SHARD, "resources": TIDE_RESOURCES, "faucets": TIDE_FAUCETS,
+     "sinks": TIDE_SINKS, "recipes": TIDE_RECIPES, "schedule": TIDE_SCHEDULE},
+]
 
 
 def _counts(con) -> dict[str, int]:
@@ -81,11 +136,91 @@ def _counts(con) -> dict[str, int]:
     }
 
 
-def seed_demo_world(con, *, reset: bool = False) -> dict[str, int]:
-    """Insert the demo world inside one transaction; returns row counts.
+def _seed_world(con, world: dict) -> None:
+    """Insert one world inside the current transaction; skip if present."""
+    shard = world["shard"]
+    existing = con.execute("SELECT id FROM shards WHERE key = ?", (shard["key"],)).fetchone()
+    if existing:
+        return
 
-    Idempotent: with ``reset=False`` an existing demo shard short-circuits
-    and current counts are returned. With ``reset=True`` every domain table
+    shard_id = con.execute(
+        "INSERT INTO shards (key, name, description) VALUES (?, ?, ?)",
+        (shard["key"], shard["name"], shard["description"]),
+    ).lastrowid
+
+    resource_ids: dict[str, int] = {}
+    for resource in world["resources"]:
+        resource_ids[resource["key"]] = con.execute(
+            "INSERT INTO resources (shard_id, key, name, category, unit) VALUES (?, ?, ?, ?, ?)",
+            (shard_id, resource["key"], resource["name"], resource["category"], resource["unit"]),
+        ).lastrowid
+
+    for faucet in world["faucets"]:
+        con.execute(
+            "INSERT INTO faucets (shard_id, resource_id, key, name, rate) VALUES (?, ?, ?, ?, ?)",
+            (shard_id, resource_ids[faucet["resource"]], faucet["key"], faucet["name"], faucet["rate"]),
+        )
+    for sink in world["sinks"]:
+        con.execute(
+            "INSERT INTO sinks (shard_id, resource_id, key, name, rate) VALUES (?, ?, ?, ?, ?)",
+            (shard_id, resource_ids[sink["resource"]], sink["key"], sink["name"], sink["rate"]),
+        )
+
+    recipes_by_key = {recipe["key"]: recipe for recipe in world["recipes"]}
+    for recipe in world["recipes"]:
+        recipe_id = con.execute(
+            "INSERT INTO recipes (shard_id, key, name) VALUES (?, ?, ?)",
+            (shard_id, recipe["key"], recipe["name"]),
+        ).lastrowid
+        for resource_key, quantity in recipe["inputs"].items():
+            con.execute(
+                "INSERT INTO recipe_inputs (recipe_id, resource_id, quantity) VALUES (?, ?, ?)",
+                (recipe_id, resource_ids[resource_key], quantity),
+            )
+        for resource_key, quantity in recipe["outputs"].items():
+            con.execute(
+                "INSERT INTO recipe_outputs (recipe_id, resource_id, quantity) VALUES (?, ?, ?)",
+                (recipe_id, resource_ids[resource_key], quantity),
+            )
+
+    for tick in range(DEMO_TICKS):
+        for faucet in world["faucets"]:
+            con.execute(
+                "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
+                "VALUES (?, ?, 'faucet', ?, ?, ?, ?)",
+                (shard_id, tick, resource_ids[faucet["resource"]], faucet["rate"],
+                 faucet["key"], f"{faucet['name']} output"),
+            )
+        for sink in world["sinks"]:
+            con.execute(
+                "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
+                "VALUES (?, ?, 'sink', ?, ?, ?, ?)",
+                (shard_id, tick, resource_ids[sink["resource"]], -sink["rate"],
+                 sink["key"], f"{sink['name']} loss"),
+            )
+        for recipe_key in world["schedule"].get(tick, []):
+            recipe = recipes_by_key[recipe_key]
+            for resource_key, quantity in recipe["inputs"].items():
+                con.execute(
+                    "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
+                    "VALUES (?, ?, 'recipe', ?, ?, ?, ?)",
+                    (shard_id, tick, resource_ids[resource_key], -quantity,
+                     recipe_key, f"{recipe['name']} consumes"),
+                )
+            for resource_key, quantity in recipe["outputs"].items():
+                con.execute(
+                    "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
+                    "VALUES (?, ?, 'recipe', ?, ?, ?, ?)",
+                    (shard_id, tick, resource_ids[resource_key], quantity,
+                     recipe_key, f"{recipe['name']} yields"),
+                )
+
+
+def seed_demo_world(con, *, reset: bool = False) -> dict[str, int]:
+    """Insert all demo worlds inside one transaction; returns row counts.
+
+    Idempotent: a world whose shard key already exists is skipped, so
+    re-running never duplicates rows. With ``reset=True`` every domain table
     is wiped first (children before parents).
     """
     con.execute("BEGIN")
@@ -98,85 +233,8 @@ def seed_demo_world(con, *, reset: bool = False) -> dict[str, int]:
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'"
             ).fetchone():
                 con.execute("DELETE FROM sqlite_sequence")
-        existing = con.execute(
-            "SELECT id FROM shards WHERE key = ?", (DEMO_SHARD["key"],)
-        ).fetchone()
-        if existing:
-            counts = _counts(con)
-            con.execute("COMMIT")
-            return counts
-
-        shard_id = con.execute(
-            "INSERT INTO shards (key, name, description) VALUES (?, ?, ?)",
-            (DEMO_SHARD["key"], DEMO_SHARD["name"], DEMO_SHARD["description"]),
-        ).lastrowid
-
-        resource_ids: dict[str, int] = {}
-        for resource in DEMO_RESOURCES:
-            resource_ids[resource["key"]] = con.execute(
-                "INSERT INTO resources (shard_id, key, name, category, unit) VALUES (?, ?, ?, ?, ?)",
-                (shard_id, resource["key"], resource["name"], resource["category"], resource["unit"]),
-            ).lastrowid
-
-        for faucet in DEMO_FAUCETS:
-            con.execute(
-                "INSERT INTO faucets (shard_id, resource_id, key, name, rate) VALUES (?, ?, ?, ?, ?)",
-                (shard_id, resource_ids[faucet["resource"]], faucet["key"], faucet["name"], faucet["rate"]),
-            )
-        for sink in DEMO_SINKS:
-            con.execute(
-                "INSERT INTO sinks (shard_id, resource_id, key, name, rate) VALUES (?, ?, ?, ?, ?)",
-                (shard_id, resource_ids[sink["resource"]], sink["key"], sink["name"], sink["rate"]),
-            )
-
-        for recipe in DEMO_RECIPES:
-            recipe_id = con.execute(
-                "INSERT INTO recipes (shard_id, key, name) VALUES (?, ?, ?)",
-                (shard_id, recipe["key"], recipe["name"]),
-            ).lastrowid
-            for resource_key, quantity in recipe["inputs"].items():
-                con.execute(
-                    "INSERT INTO recipe_inputs (recipe_id, resource_id, quantity) VALUES (?, ?, ?)",
-                    (recipe_id, resource_ids[resource_key], quantity),
-                )
-            for resource_key, quantity in recipe["outputs"].items():
-                con.execute(
-                    "INSERT INTO recipe_outputs (recipe_id, resource_id, quantity) VALUES (?, ?, ?)",
-                    (recipe_id, resource_ids[resource_key], quantity),
-                )
-
-        for tick in range(DEMO_TICKS):
-            for faucet in DEMO_FAUCETS:
-                con.execute(
-                    "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
-                    "VALUES (?, ?, 'faucet', ?, ?, ?, ?)",
-                    (shard_id, tick, resource_ids[faucet["resource"]], faucet["rate"],
-                     faucet["key"], f"{faucet['name']} output"),
-                )
-            for sink in DEMO_SINKS:
-                con.execute(
-                    "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
-                    "VALUES (?, ?, 'sink', ?, ?, ?, ?)",
-                    (shard_id, tick, resource_ids[sink["resource"]], -sink["rate"],
-                     sink["key"], f"{sink['name']} loss"),
-                )
-            for recipe_key in DEMO_SCHEDULE.get(tick, []):
-                recipe = _RECIPES_BY_KEY[recipe_key]
-                for resource_key, quantity in recipe["inputs"].items():
-                    con.execute(
-                        "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
-                        "VALUES (?, ?, 'recipe', ?, ?, ?, ?)",
-                        (shard_id, tick, resource_ids[resource_key], -quantity,
-                         recipe_key, f"{recipe['name']} consumes"),
-                    )
-                for resource_key, quantity in recipe["outputs"].items():
-                    con.execute(
-                        "INSERT INTO events (shard_id, tick, kind, resource_id, delta, actor, note) "
-                        "VALUES (?, ?, 'recipe', ?, ?, ?, ?)",
-                        (shard_id, tick, resource_ids[resource_key], quantity,
-                         recipe_key, f"{recipe['name']} yields"),
-                    )
-
+        for world in WORLDS:
+            _seed_world(con, world)
         counts = _counts(con)
         con.execute("COMMIT")
         return counts
@@ -186,7 +244,7 @@ def seed_demo_world(con, *, reset: bool = False) -> dict[str, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Seed the Wellspring demo world")
+    parser = argparse.ArgumentParser(description="Seed the Wellspring demo worlds")
     parser.add_argument("--reset", action="store_true", help="wipe domain tables before seeding")
     parser.add_argument("--db", type=Path, default=None, help="database path (default: data/wellspring.db)")
     args = parser.parse_args(argv)
@@ -197,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         counts = seed_demo_world(con, reset=args.reset)
     finally:
         con.close()
-    print("seeded demo world:", ", ".join(f"{k}={v}" for k, v in counts.items() if v))
+    print("seeded demo worlds:", ", ".join(f"{k}={v}" for k, v in counts.items() if v))
     return 0
 
 

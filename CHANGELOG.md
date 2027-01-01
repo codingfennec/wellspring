@@ -250,3 +250,4 @@
 - run #109: Metrics dashboard + resource inspector drawer
 - run #114: Metrics dashboard + inspector drawer
 - run #116: Counterfactual simulation with baseline diff
+- run #118: Snapshot diffing and change log
