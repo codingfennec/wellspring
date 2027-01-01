@@ -12,6 +12,7 @@ backend/__init__.py
 backend/adapters.py
 backend/db.py
 backend/engine/__init__.py
+backend/engine/flowgraph.py
 backend/engine/flows.py
 backend/engine/metrics.py
 backend/engine/recipes.py
@@ -21,6 +22,7 @@ backend/main.py
 backend/migrations.py
 backend/paths.py
 backend/routes.py
+backend/routes_graph.py
 backend/routes_metrics.py
 backend/routes_recipes.py
 backend/routes_simulations.py
@@ -40,12 +42,15 @@ frontend/src/hooks/useHealth.ts
 frontend/src/index.css
 frontend/src/main.tsx
 frontend/src/nav.ts
+frontend/src/views/Canvas.tsx
 frontend/src/views/Flows.tsx
 frontend/src/views/Ingest.tsx
 frontend/src/views/Metrics.tsx
 frontend/src/views/Overview.tsx
 frontend/src/views/Placeholder.tsx
 frontend/src/views/Simulations.tsx
+frontend/src/views/canvas/FlowGraph.tsx
+frontend/src/views/canvas/layout.ts
 frontend/tsconfig.json
 frontend/tsconfig.tsbuildinfo
 frontend/vite.config.ts
@@ -60,6 +65,8 @@ tests/test_engine_metrics.py
 tests/test_engine_recipes.py
 tests/test_engine_simulate.py
 tests/test_events_api.py
+tests/test_flowgraph.py
+tests/test_flowgraph_api.py
 tests/test_ingest.py
 tests/test_metrics_api.py
 tests/test_recipes_api.py

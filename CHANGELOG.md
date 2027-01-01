@@ -172,3 +172,4 @@
 - run #106: Balance metrics module
 - run #107: Simulation runner + snapshots API
 - run #108: Flow canvas view (graph engine + API + Canvas view)
+- run #108: Flow canvas view
