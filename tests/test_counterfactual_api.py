@@ -25,6 +25,11 @@ def client(tmp_path, monkeypatch):
     with TestClient(app_mod.create_app()) as c:
         with db() as con:
             seed_demo_world(con)
+        # Write endpoints are editor-gated, so the client logs in first.
+        from backend.auth import DEMO_PASSWORD
+
+        login = c.post("/api/auth/login", json={"username": "worldsmith", "password": DEMO_PASSWORD})
+        assert login.status_code == 200
         yield c
 
 

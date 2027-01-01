@@ -275,3 +275,4 @@
 - run #114: Metrics dashboard + inspector drawer
 - run #116: Counterfactual simulation with baseline diff
 - run #118: Snapshot diffing and change log
+- run #119: Multi-shard comparison

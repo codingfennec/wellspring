@@ -74,8 +74,8 @@ tests/test_api.py
 tests/test_compare_api.py
 tests/test_counterfactual_api.py
 tests/test_dashboard_api.py
-tests/test_engine_counterfactual.py
 tests/test_engine_compare.py
+tests/test_engine_counterfactual.py
 tests/test_engine_flows.py
 tests/test_engine_metrics.py
 tests/test_engine_recipes.py

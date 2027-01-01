@@ -28,6 +28,11 @@ def client(tmp_path, monkeypatch):
                     "VALUES (?, ?, ?, 'raw', 'unit')",
                     (shard_id, key, name),
                 )
+        # Write endpoints are editor-gated, so the client logs in first.
+        from backend.auth import DEMO_PASSWORD
+
+        login = c.post("/api/auth/login", json={"username": "worldsmith", "password": DEMO_PASSWORD})
+        assert login.status_code == 200
         yield c
 
 

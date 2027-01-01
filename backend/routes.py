@@ -4,17 +4,20 @@
 - ``POST /api/events/csv``  multipart file upload, or raw ``text/csv`` body.
 - ``GET  /api/events``      query persisted events (shard/resource filters).
 
-Payloads above MAX_BODY_BYTES are rejected with 413 before parsing; row-level
-problems are reported per line without aborting the batch.
+Both POST endpoints are editor-only (``require_editor``: 401 without a valid
+session, 403 for viewers). Payloads above MAX_BODY_BYTES are rejected with 413
+before parsing; row-level problems are reported per line without aborting the
+batch.
 """
 
 from __future__ import annotations
 
 import json
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .auth import require_editor
 from .db import db
 from .ingest import IngestError, MAX_BODY_BYTES, ingest_csv, ingest_json_rows
 
@@ -31,7 +34,10 @@ def _json_summary(summary: dict) -> JSONResponse:
 
 
 def register_event_routes(app: FastAPI) -> None:
-    @app.post("/api/events")
+    # Writes are editor-only: missing session → 401, viewer → 403.
+    editor = [Depends(require_editor)]
+
+    @app.post("/api/events", dependencies=editor)
     async def post_events(request: Request):
         body = await _read_limited(request)
         if body is None:
@@ -64,7 +70,7 @@ def register_event_routes(app: FastAPI) -> None:
                 return JSONResponse({"detail": str(exc)}, status_code=exc.status)
         return _json_summary(summary)
 
-    @app.post("/api/events/csv")
+    @app.post("/api/events/csv", dependencies=editor)
     async def post_events_csv(request: Request):
         content_type = request.headers.get("content-type", "")
         filename = ""

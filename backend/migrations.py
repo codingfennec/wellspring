@@ -222,6 +222,34 @@ ALTER TABLE snapshots DROP COLUMN baseline_id;
 ALTER TABLE snapshots DROP COLUMN perturbations;
 """
 
+# v6: session auth. ``users`` carries hashed passwords (PBKDF2, never
+# plaintext) and a role (``editor`` / ``viewer``); ``sessions`` rows carry the
+# server-side session token and its expiry, cascading when the user is deleted.
+# Auth tables are deliberately outside DOMAIN_TABLES so ``seed --reset`` never
+# touches accounts or live sessions.
+_AUTH_UP = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'viewer' CHECK (role IN ('editor', 'viewer')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
+"""
+
+_AUTH_DOWN = """
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS users;
+"""
+
 MIGRATIONS: list[Migration] = [
     Migration(
         version=1,
@@ -236,6 +264,7 @@ MIGRATIONS: list[Migration] = [
     Migration(version=3, up=_IMPORT_UP, down=_IMPORT_DOWN),
     Migration(version=4, up=_SNAPSHOTS_UP, down=_SNAPSHOTS_DOWN),
     Migration(version=5, up=_COUNTERFACTUAL_UP, down=_COUNTERFACTUAL_DOWN),
+    Migration(version=6, up=_AUTH_UP, down=_AUTH_DOWN),
 ]
 
 # Tables in dependency-safe order (children first) for wipes and snapshots.

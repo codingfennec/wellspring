@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from backend.main import create_app
 from backend.seed import seed_demo_world
 from backend.db import db
+from backend.auth import DEMO_PASSWORD
 
 
 @pytest.fixture()
@@ -20,6 +21,9 @@ def client(tmp_path, monkeypatch):
     with TestClient(app_mod.create_app()) as c:
         with db() as con:
             seed_demo_world(con)
+        # Write endpoints are editor-gated, so the client logs in first.
+        login = c.post("/api/auth/login", json={"username": "worldsmith", "password": DEMO_PASSWORD})
+        assert login.status_code == 200
         yield c
 
 

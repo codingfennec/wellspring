@@ -94,8 +94,16 @@ def migrate_down(path: Path | str | None = None, target: int = 0) -> int:
 
 
 def init_db(path: Path | str | None = None) -> None:
-    """Bring the database up to the latest schema (idempotent)."""
+    """Bring the database up to the latest schema and seed demo accounts.
+
+    Idempotent: migrations are version-tracked and ``ensure_default_users``
+    only inserts when no accounts exist, so re-running never duplicates rows.
+    """
     migrate_up(path)
+    with db(path) as con:
+        from .auth import ensure_default_users
+
+        ensure_default_users(con)
 
 
 def ping() -> bool:

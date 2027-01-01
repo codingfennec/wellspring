@@ -12,7 +12,9 @@
 
 Failures are structured: unknown shard → 404, malformed input or an invalid
 baseline reference → 422, and a run that throws mid-flight is persisted as
-``status: failed`` with the error message instead of vanishing.
+``status: failed`` with the error message instead of vanishing. ``POST
+/api/simulations`` is editor-only (``require_editor``: 401 without a valid
+session, 403 for viewers); the GET endpoints stay open so viewers can watch.
 """
 
 from __future__ import annotations
@@ -20,9 +22,10 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
-from fastapi import BackgroundTasks, FastAPI, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from .auth import require_editor
 from .db import db
 from .engine.counterfactual import apply_perturbations, diff_results, parse_perturbations
 from .engine.simulate import run_simulation
@@ -135,7 +138,8 @@ def register_simulation_routes(app: FastAPI) -> None:
             rows = [dict(row) for row in con.execute(sql)]
         return JSONResponse({"shards": rows})
 
-    @app.post("/api/simulations")
+    # Simulation runs persist snapshots: editor-only (401/403 for viewers).
+    @app.post("/api/simulations", dependencies=[Depends(require_editor)])
     async def create_simulation(request: Request, background_tasks: BackgroundTasks):
         body = await _read_limited(request)
         if body is None:

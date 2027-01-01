@@ -9,6 +9,7 @@ import sqlite3
 import pytest
 
 from backend import db
+from backend.auth import DEMO_PASSWORD
 from backend.migrations import DOMAIN_TABLES
 from backend.seed import DEMO_SHARD, seed_demo_world
 
@@ -31,23 +32,31 @@ def _table_names(connection) -> set[str]:
     return {row["name"] for row in rows}
 
 
-def _snapshot(connection) -> dict[str, list]:
-    """Full row dump of every domain table, ordered by rowid."""
-    return {
-        table: [tuple(row) for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid")]
-        for table in DOMAIN_TABLES
-    }
+def _snapshot(connection, skip=()) -> dict[str, list]:
+    """Full row dump of every domain table, ordered by rowid.
+
+    ``skip`` names columns to omit — used for ``created_at`` (default
+    ``datetime('now')`` is second-granular, so it is not part of a
+    structural comparison across two seeds).
+    """
+    result: dict[str, list] = {}
+    for table in DOMAIN_TABLES:
+        columns = [row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()]
+        keep = [c for c in columns if c not in skip]
+        rows = connection.execute(f"SELECT {', '.join(keep)} FROM {table} ORDER BY rowid").fetchall()
+        result[table] = [tuple(row) for row in rows]
+    return result
 
 
 # --- migration reversibility -------------------------------------------------
 
 
 def test_up_is_idempotent(path):
-    assert db.migrate_up(path) == 5
+    assert db.migrate_up(path) == 6
     assert db.migrate_up(path) == 0  # second run applies nothing
     connection = db.connect(path)
     try:
-        assert db.current_version(path) == 5
+        assert db.current_version(path) == 6
         assert set(DOMAIN_TABLES) <= _table_names(connection)
     finally:
         connection.close()
@@ -62,10 +71,10 @@ def test_up_down_up_cycle_is_lossless(path):
     db.init_db(path)
     connection = db.connect(path)
     seed_demo_world(connection)
-    before = _snapshot(connection)
+    before = _snapshot(connection, skip={"created_at"})
     connection.close()
 
-    assert db.migrate_down(path, target=0) == 5
+    assert db.migrate_down(path, target=0) == 6
     connection = db.connect(path)
     try:
         assert not set(DOMAIN_TABLES) & _table_names(connection)  # domain gone
@@ -78,7 +87,8 @@ def test_up_down_up_cycle_is_lossless(path):
     try:
         assert db.migrate_up(path) == 0  # already up, nothing re-applied
         seed_demo_world(connection)
-        assert _snapshot(connection) == before  # identical state after the cycle
+        # ``created_at`` defaults are second-granular; structural equality only.
+        assert _snapshot(connection, skip={"created_at"}) == before
     finally:
         connection.close()
 
@@ -180,6 +190,21 @@ def test_check_constraints_reject_bad_values(con):
             "INSERT INTO resources (shard_id, key, name, category) VALUES (?, 'x', 'X', 'exotic')",
             (row["shard_id"],),
         )
+
+
+# --- auth tables -----------------------------------------------------------------
+
+
+def test_auth_tables_seed_hashed_demo_users(con):
+    assert {"users", "sessions"} <= _table_names(con)
+    rows = con.execute("SELECT username, password_hash, role FROM users ORDER BY username").fetchall()
+    assert sorted(row["role"] for row in rows) == ["editor", "viewer"]
+    for row in rows:
+        # Hashed digests only — the demo password never appears in the DB.
+        assert row["password_hash"].startswith("pbkdf2_sha256$")
+        assert DEMO_PASSWORD not in row["password_hash"]
+    with pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO users (username, password_hash, role) VALUES ('x', 'h', 'admin')")
 
 
 # --- seed ---------------------------------------------------------------------
