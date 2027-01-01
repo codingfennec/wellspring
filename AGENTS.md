@@ -24,9 +24,11 @@ direction; it is binding.
 | `backend/engine/flows.py` | pure time-weighted faucet/sink bucket accumulation |
 | `backend/engine/recipes.py` | pure recipe-graph expansion: demand, edges, cycles, depth cap |
 | `backend/engine/metrics.py` | pure balance metrics: inflation index, sink/faucet ratio, velocity, dead resources |
+| `backend/engine/simulate.py` | pure simulation runner: model flows + timestamped events → accumulation, metrics, conservation |
 | `backend/routes.py` | `POST /api/events`, `POST /api/events/csv`, `GET /api/events` |
 | `backend/routes_recipes.py` | `POST /api/recipes/expand` (pure graph expansion) |
 | `backend/routes_metrics.py` | `POST /api/metrics/balance` (balance metric set) |
+| `backend/routes_simulations.py` | `GET /api/shards`, `POST /api/simulations`, `GET /api/simulations(/{id})` |
 | `backend/adapters.py` | outbound fetch with explicit timeout (future adapters) |
 | `backend/seed.py` | demo-world seed (`python -m backend.seed [--reset]`) |
 | `backend/paths.py` | data dir, DB path, dist dir, version |
@@ -35,7 +37,7 @@ direction; it is binding.
 | `frontend/src/api.ts` | typed fetch helpers (health, ingest, events) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
-| `frontend/src/views/` | Overview, Flows (recipe expansion), Metrics (balance), Ingest, Placeholder |
+| `frontend/src/views/` | Overview, Flows (recipe expansion), Metrics (balance), Simulations (runs + snapshots), Ingest, Placeholder |
 | `tests/test_api.py` | API integration (health 200, db_ok, 404) |
 | `tests/test_schema.py` | migration reversibility, FK/unique/CHECK, seed |
 | `tests/test_ingest.py` | ingest validation unit tests |
@@ -43,6 +45,8 @@ direction; it is binding.
 | `tests/test_engine_flows.py` | flow engine unit tests (buckets, overlap, determinism) |
 | `tests/test_engine_recipes.py` | recipe expansion unit tests (chains, branches, cycles, depth cap) |
 | `tests/test_engine_metrics.py` | balance metrics unit tests (known values, dead resources, edge cases) |
+| `tests/test_engine_simulate.py` | simulation runner unit tests (known values, skipped events, empty shard, determinism) |
+| `tests/test_simulations_api.py` | simulation API: seeded-world run, polling, listing, structured errors |
 | `tests/test_recipes_api.py` | recipe expand API: valid, cyclic, capped, malformed |
 | `tests/test_metrics_api.py` | balance metrics API: known values, null ratios, malformed |
 | `tests/test_adapters.py` | adapter timeout enforcement |
@@ -65,7 +69,8 @@ Schema + demo seed + event ingest are done (v2/v3 migrations, `backend.seed`,
 (`backend/engine/recipes.py`, `POST /api/recipes/expand`, Flows view). Balance
 metrics are done (`backend/engine/metrics.py`, `POST /api/metrics/balance`,
 Metrics view: inflation index, sink/faucet ratio, velocity, dead resources).
-Next: simulation (conservation invariant end-to-end) → counterfactual diff →
-export round-trip, each with UI. Engine code goes in `backend/engine/` with
+Simulation is done (`backend/engine/simulate.py`, v4 snapshots migration,
+`POST /api/simulations` + status polling, Simulations view). Next:
+counterfactual diff → export round-trip, each with UI. Engine code goes in `backend/engine/` with
 unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.

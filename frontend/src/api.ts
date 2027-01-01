@@ -172,3 +172,97 @@ export async function computeBalanceMetrics(
   }
   return (await res.json()) as BalanceMetrics;
 }
+
+// --- simulations -------------------------------------------------------------
+
+export type ShardSummary = {
+  id: number;
+  key: string;
+  name: string;
+  description: string;
+  created_at: string;
+  resources: number;
+  faucets: number;
+  sinks: number;
+  events: number;
+};
+
+export type SimStatus = "running" | "done" | "failed";
+
+export type SimResult = {
+  faucet_total: number;
+  sink_total: number;
+  net_total: number;
+  inflation_index: number | null;
+  sink_to_faucet_ratio: number | null;
+  duration: number | null;
+  bucket_size: number;
+  conservation: boolean;
+  events_applied: number;
+  events_skipped: number;
+  dead: string[];
+  resources: ResourceMetric[];
+};
+
+export type Simulation = {
+  id: number;
+  shard: string;
+  name: string;
+  status: SimStatus;
+  start: number;
+  end: number;
+  bucket_size: number;
+  error: string | null;
+  created_at: string;
+  result: SimResult | null;
+};
+
+async function simError(res: Response): Promise<Error> {
+  const body = await res.json().catch(() => null);
+  const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`;
+  return new Error(detail);
+}
+
+export async function listShards(): Promise<ShardSummary[]> {
+  const res = await fetch("/api/shards");
+  if (!res.ok) throw await simError(res);
+  return ((await res.json()) as { shards: ShardSummary[] }).shards;
+}
+
+export async function runSimulation(input: {
+  shard: string;
+  name?: string;
+  start: number;
+  end: number;
+  bucketSize?: number;
+}): Promise<{ id: number; status: SimStatus }> {
+  const payload: Record<string, unknown> = {
+    shard: input.shard,
+    start: input.start,
+    end: input.end,
+  };
+  if (input.name?.trim()) payload.name = input.name.trim();
+  if (input.bucketSize) payload.bucket_size = input.bucketSize;
+  const res = await fetch("/api/simulations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as { id: number; status: SimStatus };
+}
+
+export async function getSimulation(id: number): Promise<Simulation> {
+  const res = await fetch(`/api/simulations/${id}`);
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as Simulation;
+}
+
+export async function listSimulations(shard?: string): Promise<Simulation[]> {
+  const params = new URLSearchParams();
+  if (shard?.trim()) params.set("shard", shard.trim());
+  params.set("limit", "20");
+  const res = await fetch(`/api/simulations?${params}`);
+  if (!res.ok) throw await simError(res);
+  return ((await res.json()) as { simulations: Simulation[] }).simulations;
+}

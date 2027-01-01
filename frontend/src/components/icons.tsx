@@ -86,3 +86,13 @@ export function IconImport({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function IconSim({ className = base }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden>
+      <path d="M6 3h12M6 21h12" strokeLinecap="round" />
+      <path d="M8 3v3.5L11 12l-3 5.5V21M16 3v3.5L13 12l3 5.5V21" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

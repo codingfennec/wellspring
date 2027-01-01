@@ -6,11 +6,12 @@ import { Overview } from "./views/Overview";
 import { Flows } from "./views/Flows";
 import { Ingest } from "./views/Ingest";
 import { Metrics } from "./views/Metrics";
+import { Simulations } from "./views/Simulations";
 import { Placeholder } from "./views/Placeholder";
 import { useHealth } from "./hooks/useHealth";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -42,6 +43,8 @@ export default function App() {
             <Flows />
           ) : view === "metrics" ? (
             <Metrics />
+          ) : view === "simulations" ? (
+            <Simulations />
           ) : view === "ingest" ? (
             <Ingest />
           ) : (

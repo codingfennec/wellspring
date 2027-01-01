@@ -5,7 +5,7 @@
  * at desktop and mobile widths with no console errors or overflow.
  * Run from /home/anas: NODE_PATH=/home/anas/node_modules node scripts/smoke.cjs
  */
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const PORT = process.env.SMOKE_PORT || "8123";
@@ -31,6 +31,9 @@ async function waitForHealth(timeoutMs = 30000) {
 }
 
 async function main() {
+  // Ensure the demo world exists so the Simulations view has a shard to run.
+  spawnSync(".venv/bin/python", ["-m", "backend.seed"], { cwd: ROOT, stdio: "ignore" });
+
   const server = spawn("bash", ["start.sh"], {
     cwd: ROOT,
     env: { ...process.env, PORT },
@@ -122,6 +125,34 @@ async function main() {
 
     await visitMetrics(1280, 800, "desktop metrics");
     await visitMetrics(390, 844, "mobile metrics");
+
+    // Exercise the simulation runner: trigger a run on the seeded world,
+    // poll until done, and confirm the conservation verdict renders.
+    async function visitSimulations(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Runs & snapshots"]');
+      await page.waitForSelector("text=Run a simulation", { timeout: 10000 });
+      await page.selectOption("select", "emberfall");
+      await page.click("text=Run simulation");
+      await page.waitForSelector("text=Conservation holds", { timeout: 20000 });
+      check(`${label}: simulation run completes with conservation`, true);
+      await page.waitForSelector("text=dead resource", { timeout: 10000 });
+      check(`${label}: snapshot flags dead resources`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: simulations view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitSimulations(1280, 800, "desktop simulations");
+    await visitSimulations(390, 844, "mobile simulations");
 
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();

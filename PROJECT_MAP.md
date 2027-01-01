@@ -15,6 +15,7 @@ backend/engine/__init__.py
 backend/engine/flows.py
 backend/engine/metrics.py
 backend/engine/recipes.py
+backend/engine/simulate.py
 backend/ingest.py
 backend/main.py
 backend/migrations.py
@@ -22,6 +23,7 @@ backend/paths.py
 backend/routes.py
 backend/routes_metrics.py
 backend/routes_recipes.py
+backend/routes_simulations.py
 backend/seed.py
 data/wellspring.db
 frontend/index.html
@@ -43,6 +45,7 @@ frontend/src/views/Ingest.tsx
 frontend/src/views/Metrics.tsx
 frontend/src/views/Overview.tsx
 frontend/src/views/Placeholder.tsx
+frontend/src/views/Simulations.tsx
 frontend/tsconfig.json
 frontend/tsconfig.tsbuildinfo
 frontend/vite.config.ts
@@ -55,9 +58,11 @@ tests/test_api.py
 tests/test_engine_flows.py
 tests/test_engine_metrics.py
 tests/test_engine_recipes.py
+tests/test_engine_simulate.py
 tests/test_events_api.py
 tests/test_ingest.py
 tests/test_metrics_api.py
 tests/test_recipes_api.py
 tests/test_schema.py
+tests/test_simulations_api.py
 ```

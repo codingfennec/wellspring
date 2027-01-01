@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
-import { IconChart, IconDrop, IconFlow, IconGauge, IconImport, IconShard } from "./components/icons";
+import { IconChart, IconDrop, IconFlow, IconGauge, IconImport, IconShard, IconSim } from "./components/icons";
 
-export type ViewId = "overview" | "shards" | "resources" | "flows" | "metrics" | "ingest";
+export type ViewId = "overview" | "shards" | "resources" | "flows" | "metrics" | "ingest" | "simulations";
 
 export type NavItem = {
   id: ViewId;
@@ -16,5 +16,6 @@ export const NAV: NavItem[] = [
   { id: "resources", label: "Resources", hint: "Stock & faucets", icon: IconDrop },
   { id: "flows", label: "Flows", hint: "Faucets, sinks, recipes", icon: IconFlow },
   { id: "metrics", label: "Metrics", hint: "Inflation & velocity", icon: IconChart },
+  { id: "simulations", label: "Simulations", hint: "Runs & snapshots", icon: IconSim },
   { id: "ingest", label: "Ingest", hint: "CSV & JSON events", icon: IconImport },
 ];

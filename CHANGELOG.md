@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0 — simulation runner + snapshots API
+
+- New pure module `backend/engine/simulate.py`: runs the engine over a shard
+  model in a chosen `[start, end)` range — faucets and sinks contribute
+  time-weighted flows across the whole range, and timestamped events land in
+  the bucket containing their timestamp (events without timestamps or outside
+  the range are counted as skipped, never silently dropped). Returns the
+  accumulation, the balance metric set, the conservation check, and event
+  accounting.
+- Migration v4 adds a reversible `snapshots` table (shard, name, status
+  `running`/`done`/`failed`, range, bucket size, serialized result, error).
+- API (`backend/routes_simulations.py`): `GET /api/shards` lists shards with
+  model/event counts; `POST /api/simulations` queues a run and persists a
+  `running` snapshot (202); `GET /api/simulations/{id}` polls status + result;
+  `GET /api/simulations` lists snapshots. Unknown shard → structured 404,
+  malformed input → 422, and a run that throws mid-flight is persisted as
+  `failed` with its error message instead of vanishing.
+- SPA: the **Simulations** view — shard picker, optional snapshot name, epoch
+  range and bucket controls, trigger + poll loop with status chips,
+  conservation verdict, dead-resource alert, stat tiles, per-resource cards,
+  and a snapshot history list. Verified at 1280px and 390px.
+- Tests: `tests/test_engine_simulate.py` (7 unit tests against hand-computed
+  values: known totals with mixed flows + events, skipped events, empty
+  shard, neutralizing event, invalid ranges, malformed faucets, determinism)
+  and `tests/test_simulations_api.py` (8 integration tests: seeded-world run
+  with known totals `25200/6900/18300`, dead-resource detection, listing,
+  defaults, 404/422 errors, empty-shard no-data snapshot). Schema tests
+  updated for the v4 migration.
+
 ## 0.6.0 — balance metrics module
 
 - New pure module `backend/engine/metrics.py`: from an accumulated flow
@@ -114,4 +143,4 @@
 - run #104: Flow engine: time-weighted faucet/sink accumulation
 - run #105: Recipe graph expansion with cycle safety
 - run #106: Balance metrics module
-- run #106: Balance metrics module
+- run #107: Simulation runner + snapshots API
