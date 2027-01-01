@@ -5,6 +5,7 @@ import { Inspector } from "./components/Inspector";
 import { Overview } from "./views/Overview";
 import { Flows } from "./views/Flows";
 import { Canvas } from "./views/Canvas";
+import { Compare } from "./views/Compare";
 import { Ingest } from "./views/Ingest";
 import { Metrics } from "./views/Metrics";
 import { Simulations } from "./views/Simulations";
@@ -14,7 +15,7 @@ import { useHealth } from "./hooks/useHealth";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.11.0";
+const VERSION = "0.12.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");
@@ -59,6 +60,8 @@ export default function App() {
             <Canvas />
           ) : view === "metrics" ? (
             <Metrics onInspect={inspectResource} selectedKey={inspected?.key ?? null} />
+          ) : view === "compare" ? (
+            <Compare />
           ) : view === "simulations" ? (
             <Simulations />
           ) : view === "changelog" ? (

@@ -486,3 +486,52 @@ export async function getShardChangelog(shardKey: string): Promise<ShardChangelo
   if (!res.ok) throw await simError(res);
   return (await res.json()) as ShardChangelog;
 }
+
+// --- cross-shard comparison ---------------------------------------------------
+
+export type CompareMetricTriple = {
+  left: number | null;
+  right: number | null;
+  delta: number | null;
+};
+
+export type CompareResourceSide = {
+  inflow: number | null;
+  outflow: number | null;
+  net: number | null;
+  velocity: number | null;
+  status: ResourceStatus | null;
+};
+
+export type CompareResourceRow = {
+  key: string;
+  name: string;
+  category: string;
+  unit: string;
+  left: CompareResourceSide | null;
+  right: CompareResourceSide | null;
+  delta: number | null;
+  only_in: "left" | "right" | null;
+};
+
+export type ShardComparison = {
+  left: { key: string; name: string };
+  right: { key: string; name: string };
+  metrics: {
+    faucet_total: CompareMetricTriple;
+    sink_total: CompareMetricTriple;
+    net_total: CompareMetricTriple;
+    inflation_index: CompareMetricTriple;
+    sink_to_faucet_ratio: CompareMetricTriple;
+  };
+  resources: CompareResourceRow[];
+  dead: { left: string[]; right: string[]; gained: string[]; lost: string[] };
+  mismatch: { only_left: string[]; only_right: string[]; shared: number };
+};
+
+export async function compareShards(a: string, b: string): Promise<ShardComparison> {
+  const params = new URLSearchParams({ a, b });
+  const res = await fetch(`/api/shards/compare?${params}`);
+  if (!res.ok) throw await simError(res);
+  return (await res.json()) as ShardComparison;
+}

@@ -244,6 +244,41 @@ async function main() {
     await visitChangelog(1280, 800, "desktop changelog");
     await visitChangelog(390, 844, "mobile changelog");
 
+    // Exercise the cross-shard comparison: the two seeded ecologies render a
+    // union resource table with signed deltas and mismatch markers.
+    async function visitCompare(width, height, label) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on("console", (m) => {
+        if (m.type() === "error") consoleErrors.push(`${label}: ${m.text()}`);
+      });
+      page.on("pageerror", (e) => consoleErrors.push(`${label}: ${e.message}`));
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      if (width < 768) await page.click('[aria-label="Open navigation"]');
+      await page.click('button[title="Shard vs shard"]');
+      await page.waitForSelector("text=Ecology comparison", { timeout: 10000 });
+      // Both seeded shards are selected by default; the union table shows
+      // resources from each ecology with a mismatch marker.
+      await page.waitForSelector('text=iron_ore', { timeout: 10000 });
+      await page.waitForSelector('text=fish', { timeout: 10000 });
+      await page.waitForSelector('text=only in', { timeout: 10000 });
+      check(`${label}: comparison renders union table with mismatch markers`, true);
+      await page.waitForSelector("text=Inflation index", { timeout: 10000 });
+      await page.waitForSelector("text=Dead resources", { timeout: 10000 });
+      check(`${label}: metric cards and dead-set panel render`, true);
+      // Swap the shards → the faucet-total delta flips sign (−221 → +221).
+      await page.click('button[title="Swap the two shards"]');
+      await page.waitForSelector("text=+221", { timeout: 10000 });
+      check(`${label}: shard swap re-renders the comparison`, true);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      check(`${label}: compare view no overflow`, overflow <= 0, `overflow ${overflow}px`);
+      await page.close();
+    }
+
+    await visitCompare(1280, 800, "desktop compare");
+    await visitCompare(390, 844, "mobile compare");
+
     check("no console errors / uncaught exceptions", consoleErrors.length === 0, consoleErrors.join(" | "));
     await browser.close();
   } catch (err) {

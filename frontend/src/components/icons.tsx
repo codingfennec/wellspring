@@ -107,3 +107,13 @@ export function IconLog({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function IconCompare({ className = base }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden>
+      <circle cx="8" cy="12" r="5" />
+      <circle cx="16" cy="12" r="5" />
+      <path d="M12 7.5v9" strokeLinecap="round" strokeDasharray="2 2.5" />
+    </svg>
+  );
+}
