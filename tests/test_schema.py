@@ -43,11 +43,11 @@ def _snapshot(connection) -> dict[str, list]:
 
 
 def test_up_is_idempotent(path):
-    assert db.migrate_up(path) == 2
+    assert db.migrate_up(path) == 3
     assert db.migrate_up(path) == 0  # second run applies nothing
     connection = db.connect(path)
     try:
-        assert db.current_version(path) == 2
+        assert db.current_version(path) == 3
         assert set(DOMAIN_TABLES) <= _table_names(connection)
     finally:
         connection.close()
@@ -65,7 +65,7 @@ def test_up_down_up_cycle_is_lossless(path):
     before = _snapshot(connection)
     connection.close()
 
-    assert db.migrate_down(path, target=0) == 2
+    assert db.migrate_down(path, target=0) == 3
     connection = db.connect(path)
     try:
         assert not set(DOMAIN_TABLES) & _table_names(connection)  # domain gone
@@ -171,7 +171,7 @@ def test_check_constraints_reject_bad_values(con):
         )
     with pytest.raises(sqlite3.IntegrityError):
         con.execute(
-            "INSERT INTO events (shard_id, tick, kind, resource_id, delta) VALUES (?, -1, 'adjust', ?, 1)",
+            "INSERT INTO events (shard_id, kind, resource_id, delta) VALUES (?, 'nope', ?, 1)",
             tuple(row),
         )
     with pytest.raises(sqlite3.IntegrityError):

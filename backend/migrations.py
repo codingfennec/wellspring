@@ -119,6 +119,71 @@ DROP TABLE IF EXISTS resources;
 DROP TABLE IF EXISTS shards;
 """
 
+# v3: event ingest. ``events`` gains ``timestamp``/``source`` and ``tick``
+# becomes nullable (imported events are timestamp-driven, not tick-driven);
+# an ``imports`` table records one row per ingest batch. The events rebuild
+# copies existing seed rows verbatim, so no seed data is lost on upgrade.
+_IMPORT_UP = """
+CREATE TABLE events_v3 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shard_id INTEGER NOT NULL REFERENCES shards(id) ON DELETE CASCADE,
+    tick INTEGER,
+    kind TEXT NOT NULL CHECK (kind IN ('faucet', 'sink', 'recipe', 'adjust')),
+    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+    delta REAL NOT NULL CHECK (delta <> 0),
+    actor TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    timestamp TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'seed',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (shard_id, tick, kind, resource_id, actor)
+);
+INSERT INTO events_v3 (id, shard_id, tick, kind, resource_id, delta, actor, note, created_at)
+    SELECT id, shard_id, tick, kind, resource_id, delta, actor, note, created_at FROM events;
+DROP TABLE events;
+ALTER TABLE events_v3 RENAME TO events;
+CREATE INDEX IF NOT EXISTS idx_events_shard_tick ON events (shard_id, tick);
+CREATE INDEX IF NOT EXISTS idx_events_resource_tick ON events (resource_id, tick);
+CREATE INDEX IF NOT EXISTS idx_events_timestamp ON events (shard_id, timestamp);
+
+CREATE TABLE IF NOT EXISTS imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shard_id INTEGER NOT NULL REFERENCES shards(id) ON DELETE CASCADE,
+    source TEXT NOT NULL CHECK (source IN ('json', 'csv')),
+    filename TEXT NOT NULL DEFAULT '',
+    total_rows INTEGER NOT NULL DEFAULT 0,
+    inserted_rows INTEGER NOT NULL DEFAULT 0,
+    error_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+# Downgrade note: the original events table requires a non-null tick, so
+# imported (timestamp-driven) rows are discarded on downgrade; seed rows
+# keep their ticks and survive untouched.
+_IMPORT_DOWN = """
+DROP TABLE IF EXISTS imports;
+CREATE TABLE events_v2 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shard_id INTEGER NOT NULL REFERENCES shards(id) ON DELETE CASCADE,
+    tick INTEGER NOT NULL CHECK (tick >= 0),
+    kind TEXT NOT NULL CHECK (kind IN ('faucet', 'sink', 'recipe', 'adjust')),
+    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+    delta REAL NOT NULL CHECK (delta <> 0),
+    actor TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (shard_id, tick, kind, resource_id, actor)
+);
+INSERT INTO events_v2 (id, shard_id, tick, kind, resource_id, delta, actor, note, created_at)
+    SELECT id, shard_id, tick, kind, resource_id, delta, actor, note, created_at
+    FROM events WHERE tick IS NOT NULL;
+DROP TABLE events;
+ALTER TABLE events_v2 RENAME TO events;
+CREATE INDEX IF NOT EXISTS idx_events_shard_tick ON events (shard_id, tick);
+CREATE INDEX IF NOT EXISTS idx_events_resource_tick ON events (resource_id, tick);
+"""
+
 MIGRATIONS: list[Migration] = [
     Migration(
         version=1,
@@ -130,10 +195,12 @@ MIGRATIONS: list[Migration] = [
         down="DROP TABLE IF EXISTS schema_migrations;",
     ),
     Migration(version=2, up=_DOMAIN_UP, down=_DOMAIN_DOWN),
+    Migration(version=3, up=_IMPORT_UP, down=_IMPORT_DOWN),
 ]
 
 # Tables in dependency-safe order (children first) for wipes and snapshots.
 DOMAIN_TABLES = [
+    "imports",
     "events",
     "recipe_outputs",
     "recipe_inputs",

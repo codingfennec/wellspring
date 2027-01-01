@@ -14,6 +14,7 @@ backend/main.py
 backend/migrations.py
 backend/paths.py
 backend/seed.py
+data/wellspring.db
 frontend/index.html
 frontend/package-lock.json
 frontend/package.json

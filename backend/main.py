@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .db import init_db, ping
 from .paths import DIST_DIR, VERSION
+from .routes import register_event_routes
 
 
 def create_app() -> FastAPI:
@@ -30,6 +31,8 @@ def create_app() -> FastAPI:
     @app.get("/api/config")
     def config() -> JSONResponse:
         return JSONResponse({"version": VERSION, "api": "/api"})
+
+    register_event_routes(app)
 
     # Serve the built SPA. Static assets first, then an index fallback so
     # deep links survive a hard refresh.

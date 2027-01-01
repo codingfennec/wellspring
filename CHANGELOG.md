@@ -22,3 +22,4 @@
 - `start.sh` builds the SPA and serves API + SPA together on `0.0.0.0:$PORT`.
 - `DESIGN.md` fixes palette, typography, layout archetype, and tone.
 - pytest API integration tests + Playwright smoke script.
+- run #102: Domain schema with reversible migrations
