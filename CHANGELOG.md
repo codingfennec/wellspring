@@ -321,3 +321,4 @@
 - run #119: Multi-shard comparison
 - run #120: Session auth + role gating
 - run #121: Auth and permissions
+- run #123: Model import/export with round-trip

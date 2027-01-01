@@ -7,7 +7,6 @@ Auto-generated compact file index (read targeted files/line ranges instead of sc
 AGENTS.md
 CHANGELOG.md
 DESIGN.md
-docs/demo.webm
 README.md
 backend/__init__.py
 backend/adapters.py
@@ -38,6 +37,7 @@ backend/routes_recipes.py
 backend/routes_simulations.py
 backend/routes_snapshots.py
 backend/seed.py
+data/burger-check.cjs
 data/wellspring.db
 frontend/index.html
 frontend/package-lock.json
