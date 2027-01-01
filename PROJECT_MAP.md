@@ -11,6 +11,8 @@ README.md
 backend/__init__.py
 backend/adapters.py
 backend/db.py
+backend/engine/__init__.py
+backend/engine/flows.py
 backend/ingest.py
 backend/main.py
 backend/migrations.py
@@ -44,6 +46,7 @@ scripts/smoke.cjs
 start.sh
 tests/test_adapters.py
 tests/test_api.py
+tests/test_engine_flows.py
 tests/test_events_api.py
 tests/test_ingest.py
 tests/test_schema.py
