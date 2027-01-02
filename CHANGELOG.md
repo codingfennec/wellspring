@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `start.sh` now bootstraps `.venv` + `requirements.txt` when the venv is
+  missing, so the preview server can always come up on a fresh checkout
+  (fixes transient connection-refused on `/api/health` probes).
+
 ## 0.15.0 — polish pass: states, mobile, a11y
 
 - Shared state primitives in `components/ui.tsx`: `LoadingState` (pulsing
@@ -344,3 +350,4 @@
 - run #125: Record demo and finalize docs — docs/demo.webm re-recorded
   (ingest → simulation → canvas → counterfactual → comparison), README demo
   section aligned, snapshot auto-names render epoch ranges as integers
+- run #125: Record demo and finalize docs
