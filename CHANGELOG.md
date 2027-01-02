@@ -350,4 +350,6 @@
 - run #125: Record demo and finalize docs — docs/demo.webm re-recorded
   (ingest → simulation → canvas → counterfactual → comparison), README demo
   section aligned, snapshot auto-names render epoch ranges as integers
-- run #125: Record demo and finalize docs
+- run #126: start.sh bootstraps .venv + requirements on fresh checkouts
+  (fixes preview connection-refused); verified via pytest (236) + QA harness
+  at both widths + Playwright smoke
