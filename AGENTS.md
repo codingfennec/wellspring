@@ -50,7 +50,7 @@ direction; it is binding.
 | `frontend/src/api.ts` | typed fetch helpers (health, auth, ingest, events, simulations, graph, metrics, compare) |
 | `frontend/src/hooks/useHealth.ts` | health probe state machine |
 | `frontend/src/hooks/useSession.ts` | session state machine: probe `/api/auth/me`, sign in/out |
-| `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives, icons |
+| `frontend/src/components/` | TopBar, Rail, Inspector, ui primitives (Button/Chip/Stat/EmptyState/LoadingState/ErrorState), icons |
 | `frontend/src/views/` | Login (auth gate), Overview, Flows (recipe expansion), Canvas (flow graph SVG), Metrics (balance), Compare (shard vs shard), Simulations (runs + snapshots + counterfactual panel), Changelog (version history + pairwise diff), Ingest, Transfer (model export/import), Placeholder |
 | `frontend/src/views/Transfer.tsx` | model transfer: shard picker + JSON/YAML export (download/copy), file/paste import into a fresh shard, validation errors |
 | `frontend/src/views/Compare.tsx` | two-shard comparison: pickers + swap, metric delta cards, mismatch chips, union resource table |
@@ -130,6 +130,10 @@ Model export/import is done
 (`backend/modelio.py`, `GET /api/shards/{key}/export?format=json|yaml`,
 `POST /api/models/import` editor-gated; Transfer view: export download/copy +
 import into a fresh shard; committed fixtures prove byte-equivalent
-round-trips). Engine code goes in
+round-trips). The polish pass is done (shared `LoadingState`/`ErrorState`
+primitives in `components/ui.tsx` — every view has a defined empty/loading/
+error state with retry; keyboard a11y: focusable graph nodes/edges, `aria-sort`
+on sortable tables, `aria-expanded` toggles; DESIGN.md "States" +
+"Accessibility" sections are binding). Engine code goes in
 `backend/engine/` with unit tests in `tests/`. Any outbound fetch used by adapters must go through
 `backend/adapters.fetch_json`, which enforces an explicit timeout.

@@ -3,7 +3,7 @@
 Resource-flow balance studio for persistent game worlds: model faucets, sinks,
 and crafting recipes, ingest events, simulate, and read flows and metrics.
 
-## Vertical slice 0.14.0
+## Vertical slice 0.15.0
 
 - FastAPI + SQLite backend with `GET /api/health` → `{status, version, db_ok}`.
 - Reversible schema migrations (v2 domain schema, v3 ingest: timestamped
@@ -92,6 +92,11 @@ and crafting recipes, ingest events, simulate, and read flows and metrics.
   download/copy, and file/paste import; committed fixtures
   (`tests/fixtures/emberfall_model.json`/`.yaml`) prove byte-equivalent
   round-trips in both formats.
+- Polish pass (0.15.0): shared `LoadingState` / `ErrorState` primitives give
+  every view a defined loading (pulsing dot + terse label) and error state
+  (exact message + retry); graph nodes/edges are keyboard-focusable
+  (Enter pins inspection) and sortable tables expose `aria-sort` — verified
+  at 390px and 1280px with zero overflow.
 - React + Vite + Tailwind v4 SPA implementing the DESIGN.md art direction
   (ink-slate canvas, teal accent, Space Grotesk + IBM Plex Mono).
 - One start script boots both from a single origin.

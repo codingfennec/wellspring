@@ -47,6 +47,25 @@ Precise instrument panel. Labels are terse and technical; zero marketing
 filler, zero hype copy. Empty states state what is missing and what lands next.
 Loading states say "probing…". Errors surface the exact message plus a retry.
 
+## States (every view)
+
+- **Loading** — `LoadingState` primitive: pulsing accent dot + terse label
+  ("Probing… computing metrics for…"). Compact variant inlines inside panels.
+- **Empty** — `EmptyState` primitive: dashed border, icon, what is missing and
+  what lands next. Never a blank canvas.
+- **Error** — `ErrorState` primitive: exact server message in `bad` with a
+  `role="alert"`, plus a styled Retry button whenever a retry is possible.
+
+## Accessibility
+
+- Teal `focus-visible` ring on every control (global, never browser default).
+- Keyboard reaches all primary actions: graph nodes/edges are focusable
+  (`tabIndex`, Enter/Space pins, focus highlights), table rows open the
+  inspector via keyboard, sortable headers expose `aria-sort`, expand toggles
+  expose `aria-expanded`.
+- Data elements carry aria labels: format toggle groups, remove buttons,
+  version rows, health/role chips convey state through color + text.
+
 ## Component rules
 
 - No raw browser defaults: every `button`, `input`, `select`, `textarea` is

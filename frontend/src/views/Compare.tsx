@@ -9,7 +9,7 @@ import {
   type ShardComparison,
   type ShardSummary,
 } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle } from "../components/ui";
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle } from "../components/ui";
 import { IconCompare } from "../components/icons";
 
 const inputClass =
@@ -81,7 +81,10 @@ function CompareTable({ rows, leftName, rightName }: { rows: CompareResourceRow[
   function header(key: SortKey, label: string, title: string) {
     const active = sortKey === key;
     return (
-      <th className="px-3 py-2 text-left">
+      <th
+        className="px-3 py-2 text-left"
+        aria-sort={active ? (desc ? "descending" : "ascending") : "none"}
+      >
         <button
           type="button"
           className={`inline-flex h-7 items-center gap-1 rounded px-1 text-[11px] font-semibold uppercase tracking-wide ${active ? "text-accent" : "text-muted hover:text-ink"}`}
@@ -241,12 +244,7 @@ export function Compare() {
       </Panel>
 
       {error ? (
-        <Panel>
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-bad">Comparison failed: {error}</p>
-            <Button onClick={() => setRunId((v) => v + 1)}>Retry</Button>
-          </div>
-        </Panel>
+        <ErrorState message={`Comparison failed: ${error}`} onRetry={() => setRunId((v) => v + 1)} retryTitle="Retry the comparison" />
       ) : null}
 
       {!shards || shards.length < 2 ? (
@@ -323,7 +321,7 @@ export function Compare() {
         </>
       ) : null}
 
-      {loading && !error ? <p className="text-sm text-muted">Comparing ecologies…</p> : null}
+      {loading && !error ? <LoadingState label="Comparing ecologies…" compact /> : null}
     </div>
   );
 }

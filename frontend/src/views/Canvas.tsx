@@ -14,7 +14,7 @@ import {
   type GraphEdge,
   type ShardGraph,
 } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle, Stat } from "../components/ui";
+import { Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle, Stat } from "../components/ui";
 import { IconFlow } from "../components/icons";
 import { layoutGraph } from "./canvas/layout";
 import { FlowGraph } from "./canvas/FlowGraph";
@@ -160,17 +160,14 @@ export function Canvas() {
       </Panel>
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-bad/40 bg-panel px-4 py-3" role="alert">
-          <span className="text-sm text-bad">{error}</span>
-          <Button onClick={() => setReloadNonce((n) => n + 1)} title="Reload the flow graph">Retry</Button>
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+          retryTitle="Reload the flow graph"
+        />
       ) : null}
 
-      {loading ? (
-        <Panel>
-          <p className="text-sm text-muted">Probing… fetching flow graph for {shardKey || "…"}</p>
-        </Panel>
-      ) : null}
+      {loading ? <LoadingState label={`Probing… fetching flow graph for ${shardKey || "…"}`} /> : null}
 
       {!loading && !error && graph ? (
         <>

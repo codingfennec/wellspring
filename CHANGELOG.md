@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.0 — polish pass: states, mobile, a11y
+
+- Shared state primitives in `components/ui.tsx`: `LoadingState` (pulsing
+  accent dot + terse label, compact inline variant) and `ErrorState` (exact
+  message in `bad` + styled Retry). Canvas, Metrics, Compare, Changelog,
+  Simulations, Flows, Counterfactual, and Ingest now all use them — every
+  view has a defined empty/loading/error state.
+- Keyboard a11y: flow-graph nodes and edges are focusable (`tabIndex`,
+  Enter/Space pins, focus highlights, aria labels); SVG root is a `group`
+  with an instruction label. Resource-table rows open the inspector via
+  keyboard; sortable headers (`ResourceTable`, `CompareTable`) expose
+  `aria-sort`; changelog expand toggles expose `aria-expanded` + labels.
+- Docs: DESIGN.md gains "States" and "Accessibility" sections; smoke
+  selector updated for the graph aria-label prefix.
+- Verified: 236 pytest tests, full Playwright smoke (login-first, both
+  widths, zero overflow, no console errors), QA harness at 390/1280, and a
+  targeted burger-drawer + keyboard-focus check.
+
 ## 0.14.0 — model export/import with round-trip
 
 - Backend (`backend/modelio.py`, pure): serializes a shard's full model —
@@ -322,3 +340,4 @@
 - run #120: Session auth + role gating
 - run #121: Auth and permissions
 - run #123: Model import/export with round-trip
+- run #124: Polish pass — shared loading/error states, keyboard a11y, aria-sort

@@ -84,6 +84,50 @@ export function Stat({ label, value, tone }: { label: string; value: string; ton
   );
 }
 
+/** Loading state: pulsing accent dot + terse label. `compact` = inline text. */
+export function LoadingState({ label, compact = false }: { label: string; compact?: boolean }) {
+  const dot = <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden />;
+  if (compact) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted" role="status">
+        {dot}
+        {label}
+      </p>
+    );
+  }
+  return (
+    <section className="flex items-center gap-2 rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted" role="status">
+      {dot}
+      {label}
+    </section>
+  );
+}
+
+/** Error state: exact message in `bad`, plus a retry when one is possible. */
+export function ErrorState({
+  message,
+  onRetry,
+  retryTitle,
+}: {
+  message: string;
+  onRetry?: () => void;
+  retryTitle?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-bad/40 bg-panel px-4 py-3"
+    >
+      <span className="text-sm text-bad">{message}</span>
+      {onRetry ? (
+        <Button onClick={onRetry} title={retryTitle ?? "Retry the failed request"}>
+          Retry
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 export function EmptyState({
   title,
   body,

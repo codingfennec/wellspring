@@ -9,7 +9,7 @@ import {
   type Simulation,
   type SimStatus,
 } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle, Stat } from "../components/ui";
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle, Stat } from "../components/ui";
 import { IconSim } from "../components/icons";
 import { Counterfactual } from "./Counterfactual";
 
@@ -160,7 +160,7 @@ export function Simulations({ canWrite }: { canWrite: boolean }) {
           and persist the outcome as a named snapshot.
         </p>
         {shards === null ? (
-          <div className="mt-4 text-sm text-muted">Loading shards…</div>
+          <LoadingState label="Loading shards…" compact />
         ) : !canWrite ? (
           <div className="mt-4 flex items-center gap-3 rounded-md border border-edge bg-panel-2 px-3 py-3 text-sm text-muted">
             <IconSim className="h-5 w-5 shrink-0 text-muted" />
@@ -232,9 +232,11 @@ export function Simulations({ canWrite }: { canWrite: boolean }) {
       </Panel>
 
       {error ? (
-        <div className="rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={canWrite ? () => void run() : undefined}
+          retryTitle="Retry the simulation run"
+        />
       ) : null}
 
       {snapshot ? (

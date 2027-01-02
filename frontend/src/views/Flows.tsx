@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { expandRecipes, type ExpansionResult, type RecipeSpec } from "../api";
-import { Button, Panel, PanelTitle, Stat } from "../components/ui";
+import { Button, ErrorState, Panel, PanelTitle, Stat } from "../components/ui";
 import { IconFlow } from "../components/icons";
 
 const inputClass =
@@ -162,9 +162,7 @@ export function Flows() {
       </Panel>
 
       {error ? (
-        <div className="rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-          {error}
-        </div>
+        <ErrorState message={error} onRetry={() => void run()} retryTitle="Retry the expansion" />
       ) : null}
 
       {result && result.cycles.length > 0 ? (

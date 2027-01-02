@@ -12,7 +12,7 @@ import {
   type ResourceDetail,
   type ShardDashboard,
 } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle, Stat } from "../components/ui";
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle, Stat } from "../components/ui";
 import { IconChart, IconFlow } from "../components/icons";
 import { ResourceTable } from "./metrics/ResourceTable";
 
@@ -126,17 +126,14 @@ export function Metrics({
       </Panel>
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-bad/40 bg-panel px-4 py-3" role="alert">
-          <span className="text-sm text-bad">{error}</span>
-          <Button onClick={() => setReloadNonce((n) => n + 1)} title="Retry the dashboard fetch">Retry</Button>
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+          retryTitle="Retry the dashboard fetch"
+        />
       ) : null}
 
-      {loading ? (
-        <Panel>
-          <p className="text-sm text-muted">Probing… computing metrics for {shardKey || "…"}</p>
-        </Panel>
-      ) : null}
+      {loading ? <LoadingState label={`Probing… computing metrics for ${shardKey || "…"}`} /> : null}
 
       {!loading && !error && metrics && data ? (
         <>

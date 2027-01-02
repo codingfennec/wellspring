@@ -69,8 +69,8 @@ export function FlowGraph({
       viewBox={`0 0 ${layout.width} ${layout.height}`}
       width={layout.width}
       height={layout.height}
-      role="img"
-      aria-label="Resource flow graph"
+      role="group"
+      aria-label="Resource flow graph — nodes and edges are focusable; press Enter to pin"
       className="block"
       onPointerLeave={() => onHover(null)}
     >
@@ -100,7 +100,19 @@ export function FlowGraph({
             key={edge.id}
             className="cursor-pointer"
             opacity={dim(active)}
+            tabIndex={0}
+            role="button"
+            aria-label={`Edge ${edge.source.replace("resource:", "")} to ${edge.target.replace("resource:", "")}, throughput ${edge.throughput}`}
             onPointerEnter={() => onHover(edge.id)}
+            onPointerLeave={() => onHover(null)}
+            onFocus={() => onHover(edge.id)}
+            onBlur={() => onHover(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(edge.id);
+              }
+            }}
             onClick={() => onSelect(edge.id)}
           >
             {/* Wide invisible hit path so thin edges stay hoverable. */}
@@ -135,7 +147,19 @@ export function FlowGraph({
             key={node.id}
             className="cursor-pointer"
             opacity={dim(active)}
+            tabIndex={0}
+            role="button"
+            aria-label={`${node.kind} ${node.name}, ${nodeSublabel(node, layout)}`}
             onPointerEnter={() => onHover(node.id)}
+            onPointerLeave={() => onHover(null)}
+            onFocus={() => onHover(node.id)}
+            onBlur={() => onHover(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(node.id);
+              }
+            }}
             onClick={() => onSelect(node.id)}
           >
             <rect

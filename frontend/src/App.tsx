@@ -18,7 +18,7 @@ import { useSession } from "./hooks/useSession";
 import type { ResourceDetail } from "./api";
 import type { ViewId } from "./nav";
 
-const VERSION = "0.14.0";
+const VERSION = "0.15.0";
 
 export default function App() {
   const [view, setView] = useState<ViewId>("overview");

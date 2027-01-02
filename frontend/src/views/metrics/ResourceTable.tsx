@@ -49,7 +49,10 @@ export function ResourceTable({
   function header(key: SortKey, label: string, numeric = true) {
     const active = sortKey === key;
     return (
-      <th className="px-2 py-2 text-left first:pl-3">
+      <th
+        className="px-2 py-2 text-left first:pl-3"
+        aria-sort={active ? (desc ? "descending" : "ascending") : "none"}
+      >
         <button
           type="button"
           onClick={() => {
@@ -92,7 +95,15 @@ export function ResourceTable({
             return (
               <tr
                 key={row.key}
+                tabIndex={0}
+                aria-label={`Inspect ${row.name} — faucets, sinks, recipes`}
                 onClick={() => onInspect(row)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onInspect(row);
+                  }
+                }}
                 className={`cursor-pointer border-b border-edge/60 transition-colors hover:bg-panel-2 ${
                   selected ? "bg-panel-2" : ""
                 }`}

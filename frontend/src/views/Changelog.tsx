@@ -9,7 +9,7 @@ import {
   type SnapshotDiff,
   type SnapshotDiffEntry,
 } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle } from "../components/ui";
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle } from "../components/ui";
 import { IconLog } from "../components/icons";
 
 const inputClass =
@@ -209,7 +209,7 @@ export function Changelog() {
           build log.
         </p>
         {shards === null ? (
-          <div className="mt-4 text-sm text-muted">Loading shards…</div>
+          <LoadingState label="Loading shards…" compact />
         ) : shards.length === 0 ? (
           <div className="mt-4">
             <EmptyState
@@ -233,18 +233,15 @@ export function Changelog() {
       </Panel>
 
       {error ? (
-        <div className="rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-          {error}{" "}
-          {shardKey ? (
-            <button type="button" className="underline hover:text-ink" onClick={() => void loadChangelog(shardKey)} title="Retry loading the changelog">
-              Retry
-            </button>
-          ) : null}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={shardKey ? () => void loadChangelog(shardKey) : undefined}
+          retryTitle="Retry loading the changelog"
+        />
       ) : null}
 
       {changelog === null && shards !== null && shards.length > 0 ? (
-        <div className="text-sm text-muted">Loading versions…</div>
+        <LoadingState label="Loading versions…" compact />
       ) : changelog ? (
         versions.length === 0 ? (
           <Panel>
@@ -318,7 +315,7 @@ export function Changelog() {
             {pair ? (
               <PairResult pair={pair} />
             ) : busy ? (
-              <div className="text-sm text-muted">Comparing versions…</div>
+              <LoadingState label="Comparing versions…" compact />
             ) : null}
           </div>
         </Panel>
@@ -339,7 +336,14 @@ function VersionRow({ version, open, onToggle }: { version: ChangelogVersion; op
   return (
     <li className="py-2.5">
       <div className="flex items-center gap-2">
-        <button type="button" className="min-w-0 flex-1 text-left" onClick={onToggle} title={open ? "Collapse changes" : "Expand changes"}>
+        <button
+          type="button"
+          className="min-w-0 flex-1 text-left"
+          onClick={onToggle}
+          title={open ? "Collapse changes" : "Expand changes"}
+          aria-expanded={open}
+          aria-label={`Version #${version.id} ${version.name} — ${open ? "collapse" : "expand"} changes`}
+        >
           <span className="flex min-w-0 items-center gap-2">
             <Chip tone="muted">#{version.id}</Chip>
             <span className="min-w-0 truncate text-sm text-ink hover:text-accent">{version.name}</span>
@@ -364,7 +368,14 @@ function VersionRow({ version, open, onToggle }: { version: ChangelogVersion; op
             <Chip tone="ok">identical</Chip>
           </span>
         ) : (
-          <button type="button" className="shrink-0" onClick={onToggle} title={version.note}>
+          <button
+            type="button"
+            className="shrink-0"
+            onClick={onToggle}
+            title={version.note}
+            aria-expanded={open}
+            aria-label={`Show ${version.changes.summary.entries} changes in version #${version.id}`}
+          >
             <Chip tone="warn">{version.changes.summary.entries} changes</Chip>
           </button>
         )}

@@ -13,7 +13,7 @@ import {
   type ShardSummary,
   type Simulation,
 } from "../api";
-import { Button, EmptyState, Panel, PanelTitle } from "../components/ui";
+import { Button, ErrorState, EmptyState, Panel, PanelTitle } from "../components/ui";
 import { IconSim } from "../components/icons";
 import { DiffCard } from "./DiffCard";
 
@@ -329,8 +329,8 @@ export function Counterfactual() {
       )}
 
       {error ? (
-        <div className="mt-3 rounded-md border border-bad/40 bg-panel px-4 py-3 text-sm text-bad" role="alert">
-          {error}
+        <div className="mt-3">
+          <ErrorState message={error} onRetry={() => void run()} retryTitle="Retry the counterfactual run" />
         </div>
       ) : null}
 

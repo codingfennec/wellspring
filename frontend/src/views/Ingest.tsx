@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ingestCsv, ingestJson, listEvents, type EventRow, type IngestSummary } from "../api";
-import { Button, Chip, EmptyState, Panel, PanelTitle } from "../components/ui";
+import { Button, Chip, EmptyState, ErrorState, LoadingState, Panel, PanelTitle } from "../components/ui";
 import { IconImport } from "../components/icons";
 
 const inputClass =
@@ -186,11 +186,9 @@ export function Ingest({ canWrite }: { canWrite: boolean }) {
             {loading ? "Loading…" : "Refresh"}
           </Button>
         </div>
-        {loading && !events && <p className="text-sm text-muted">Loading events…</p>}
+        {loading && !events && <LoadingState label="Loading events…" compact />}
         {listError && (
-          <div role="alert" className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
-            {listError}
-          </div>
+          <ErrorState message={listError} onRetry={() => void refresh()} retryTitle="Reload the event list" />
         )}
         {!loading && !listError && events && events.length === 0 && (
           <EmptyState

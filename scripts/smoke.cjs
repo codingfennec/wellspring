@@ -191,7 +191,7 @@ async function main() {
       await page.click('button[title="Flow graph"]');
       await page.waitForSelector("text=Flow canvas", { timeout: 10000 });
       await page.selectOption("select", "emberfall");
-      await page.waitForSelector('svg[aria-label="Resource flow graph"]', { timeout: 10000 });
+      await page.waitForSelector('svg[aria-label^="Resource flow graph"]', { timeout: 10000 });
       await page.waitForSelector("text=Iron Mine", { timeout: 10000 });
       await page.waitForSelector("text=120", { timeout: 10000 });
       check(`${label}: canvas renders seeded graph with throughput`, true);
