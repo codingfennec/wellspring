@@ -6,6 +6,13 @@ cd "$(dirname "$0")"
 
 PORT="${PORT:-8000}"
 
+# Ensure the Python venv exists (fresh checkouts have no deps installed).
+if [ ! -x .venv/bin/python ]; then
+  echo "[start] creating Python venv…"
+  python3 -m venv .venv
+  .venv/bin/pip install -q -r requirements.txt
+fi
+
 if [ ! -d frontend/dist ]; then
   echo "[start] building SPA…"
   npm --prefix frontend install -q --no-audit --no-fund
