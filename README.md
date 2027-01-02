@@ -132,8 +132,10 @@ node scripts/smoke.cjs                        # Playwright smoke (from /home/ana
 
 ## Demo
 
-A ~10s headless-browser walkthrough: sign in, read the canvas, export a
-shard model, and import it back into a fresh shard.
+A ~10s headless-browser walkthrough: sign in as the editor, ingest a
+timestamped event, run a simulation to a conservation verdict, read the flow
+canvas, diff a counterfactual (a faucet scaled ×0.8) against the baseline
+snapshot, and compare the two seeded ecologies side by side.
 
 ![Wellspring demo](docs/demo.webm)
 

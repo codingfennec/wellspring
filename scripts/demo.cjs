@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Records the ~10s Wellspring demo (docs/demo.webm) with Playwright video
- * capture: sign in → canvas → metrics → transfer (export + copy).
+ * capture: sign in → ingest an event → run a simulation → flow canvas →
+ * counterfactual diff → shard comparison.
  * Run from /home/anas:
  *   NODE_PATH=/home/anas/node_modules node scripts/demo.cjs
  */
@@ -10,7 +11,7 @@ const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const PORT = process.env.DEMO_PORT || "8131";
+const PORT = process.env.DEMO_PORT || "8132";
 const ROOT = __dirname + "/..";
 const BASE = `http://127.0.0.1:${PORT}`;
 
@@ -45,51 +46,62 @@ async function main() {
       recordVideo: { dir: path.join(ROOT, "data", "demo-video"), size: { width: 1280, height: 720 } },
     });
     const page = await context.newPage();
+    page.on("pageerror", (e) => console.log("pageerror:", e.message));
 
+    // Sign in as the editor.
     await page.goto(BASE);
     await page.fill('input[name="username"]', "worldsmith");
     await page.fill('input[name="password"]', "wellspring-demo");
     await page.click('button[type="submit"]');
     await page.waitForSelector('[aria-label="Toggle inspector"]', { timeout: 10000 });
-    await page.waitForTimeout(1500);
 
-    // Canvas: the gather → craft → consume network.
-    await page.click('text=Canvas');
-    await page.waitForSelector("svg", { timeout: 10000 });
-    await page.waitForTimeout(2000);
+    // Ingest: one timestamped event into the seeded shard.
+    await page.click('button[title="CSV & JSON events"]');
+    await page.waitForSelector("text=Event ingest", { timeout: 10000 });
+    await page.fill('input[placeholder="empty = default shard"]', "emberfall");
+    // Timestamp inside the simulation's default window (last hour) so the run
+    // shows the ingested event as applied, not skipped.
+    const eventTs = new Date(Date.now() - 60_000).toISOString();
+    await page.fill(
+      "textarea",
+      JSON.stringify([{ timestamp: eventTs, actor: "demo_runner", resource: "iron_ore", delta: 5, reason: "demo" }]),
+    );
+    await page.click("text=Ingest JSON");
+    await page.waitForSelector("text=1 inserted", { timeout: 10000 });
+    await page.waitForTimeout(700);
 
-    // Metrics: balance verdict + resource table.
-    await page.click('text=Metrics');
-    await page.waitForTimeout(1500);
+    // Simulation: run the engine over the seeded world; conservation holds.
+    await page.click('button[title="Runs & snapshots"]');
+    await page.waitForSelector("text=Run a simulation", { timeout: 10000 });
+    await page.locator("main select").first().selectOption("emberfall");
+    await page.click("text=Run simulation");
+    await page.waitForSelector("text=Conservation holds", { timeout: 20000 });
+    await page.waitForTimeout(900);
 
-    // Transfer: export the shard model, then import it into a fresh shard.
-    await page.click('text=Transfer');
-    await page.waitForSelector('select', { timeout: 10000 });
-    await page.waitForTimeout(800);
+    // Reload so the counterfactual panel picks up the fresh baseline snapshot.
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForSelector('[aria-label="Toggle inspector"]', { timeout: 10000 });
+    await page.click('button[title="Runs & snapshots"]');
 
-    // Export the model, paste it into the import box, import into a fresh shard.
-    page.on("response", (r) => {
-      if (r.url().includes("/api/models/import")) console.log("import →", r.status());
-    });
-    page.on("console", (m) => {
-      if (m.type() === "error") console.log("console:", m.text());
-    });
-    page.on("pageerror", (e) => console.log("pageerror:", e.message));
-    const exported = await (await fetch(`${BASE}/api/shards/emberfall/export?format=json`)).text();
-    await page.fill('textarea[aria-label="Model document"]', exported);
-    console.log("textarea len:", await page.$eval('textarea[aria-label="Model document"]', (t) => t.value.length));
-    await page.fill('input[placeholder="empty = the model\'s own key"]', "demo-imported");
-    const btn = page.getByRole("button", { name: "Import model", exact: true });
-    console.log("buttons:", await btn.count());
-    await btn.first().click();
-    try {
-      await page.waitForSelector('text=imported demo-imported', { timeout: 10000 });
-    } catch (err) {
-      const panelText = await page.evaluate(() => document.body.innerText.slice(-600));
-      console.error("import did not succeed; page tail:\n" + panelText);
-      throw err;
-    }
-    await page.waitForTimeout(2000);
+    // Counterfactual: scale a faucet 0.8× and diff against the baseline run.
+    await page.click('button:has-text("+ Add faucets")');
+    await page.locator("select").last().selectOption({ index: 1 });
+    await page.click("text=Run counterfactual");
+    await page.waitForSelector("text=Counterfactual diff", { timeout: 20000 });
+    // The diff card renders below the run panel — bring it into view.
+    await page.locator("text=Counterfactual diff").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1800);
+
+    // Flow canvas: the gather → craft → consume network with throughput.
+    await page.click('button[title="Flow graph"]');
+    await page.waitForSelector('svg[aria-label^="Resource flow graph"]', { timeout: 10000 });
+    await page.waitForTimeout(1800);
+
+    // Compare: the two seeded ecologies side by side.
+    await page.click('button[title="Shard vs shard"]');
+    await page.waitForSelector('text=iron_ore', { timeout: 10000 });
+    await page.waitForSelector('text=fish', { timeout: 10000 });
+    await page.waitForTimeout(1400);
 
     const video = page.video();
     await context.close();

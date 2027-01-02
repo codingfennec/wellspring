@@ -341,3 +341,6 @@
 - run #121: Auth and permissions
 - run #123: Model import/export with round-trip
 - run #124: Polish pass — shared loading/error states, keyboard a11y, aria-sort
+- run #125: Record demo and finalize docs — docs/demo.webm re-recorded
+  (ingest → simulation → canvas → counterfactual → comparison), README demo
+  section aligned, snapshot auto-names render epoch ranges as integers

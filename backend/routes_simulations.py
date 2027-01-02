@@ -169,7 +169,7 @@ def register_simulation_routes(app: FastAPI) -> None:
 
         name = payload.get("name")
         if name is None:
-            name = f"{shard_key} {float(start):g}–{float(end):g}"
+            name = f"{shard_key} {int(float(start))}–{int(float(end))}"
         if not isinstance(name, str) or not name.strip():
             return JSONResponse({"detail": f"name must be a non-empty string (max {MAX_NAME_LEN})"}, status_code=422)
         name = name.strip()[:MAX_NAME_LEN]
